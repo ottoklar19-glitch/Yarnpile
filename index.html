@@ -312,7 +312,11 @@
 
         <div class="feld">
           <label class="feld-label" for="feld-gewicht">Gewicht <span class="feld-zusatz">(g/m)</span></label>
-          <input class="feld-eingabe" type="number" id="feld-gewicht" min="0" step="0.1" inputmode="decimal">
+          <!-- type="text" statt "number": native Zahlenfelder akzeptieren in
+               den meisten Browsern kein Komma als Dezimaltrennzeichen, hier
+               soll aber z. B. "0,5" gehen — die Kommaprüfung/-umwandlung
+               übernimmt zahlOderNull() in app.js. -->
+          <input class="feld-eingabe" type="text" id="feld-gewicht" inputmode="decimal">
         </div>
 
         <div class="feld">
@@ -322,7 +326,7 @@
 
         <div class="feld">
           <label class="feld-label" for="feld-nadel">Nadelstärke <span class="feld-zusatz">(mm)</span></label>
-          <input class="feld-eingabe" type="number" id="feld-nadel" min="0" step="0.5" inputmode="decimal">
+          <input class="feld-eingabe" type="text" id="feld-nadel" inputmode="decimal">
         </div>
 
         <div class="feld feld--breit">

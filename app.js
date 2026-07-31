@@ -552,21 +552,33 @@ const farbfilterAuswahl = initFilterMehrfachauswahl('farbfilter');
 
 /* --- Zahlenfilter Gewicht/Menge/Nadelstärke (Schritt G4) ---
  * Erkennt die vier vorgegebenen Schreibweisen aus wollschrank.md → Wollfilter
- * → Gewicht, Menge, Nadelstärke. Absichtlich nur "." als Dezimaltrennzeichen
- * (wie bei den Formularfeldern feld-gewicht/feld-nadel) — "," ist hier
- * ausschließlich der Listen-Trenner (z. B. "3,5,7"), eine Doppelrolle als
- * Dezimaltrennzeichen würde beides mehrdeutig machen. */
+ * → Gewicht, Menge, Nadelstärke — inklusive Komma als Dezimaltrennzeichen
+ * (z. B. "0,5" oder "3,25"), damit es sich genauso eintippen lässt wie in den
+ * Formularfeldern feld-gewicht/feld-nadel.
+ *
+ * Komma spielt hier zwei Rollen (Dezimaltrennzeichen UND Listen-Trenner wie
+ * bei "3,5,7") — das ist bei genau einem Komma mehrdeutig ("3,5" könnte
+ * Dezimalzahl 3,5 oder Liste [3, 5] sein). Bewusste Regel: **genau ein**
+ * Komma wird als Dezimaltrennzeichen gelesen, **ab zwei** Kommas eindeutig
+ * als Liste (eine einzelne Dezimalzahl hat nie zwei Kommas). Nebenwirkung:
+ * eine Zwei-Werte-Liste wie "3,5" lässt sich dadurch nicht mehr eingeben —
+ * als Ausweg funktioniert dafür weiterhin ein Von-Bis-Bereich oder eine
+ * Liste mit mehr als zwei Werten. */
 function parseEinzelzahl(text) {
-  return /^\d+(\.\d+)?$/.test(text) ? parseFloat(text) : null;
+  return /^\d+([.,]\d+)?$/.test(text) ? parseFloat(text.replace(',', '.')) : null;
 }
 
 function parseZahlfilter(text) {
   const bereinigt = text.trim();
   if (bereinigt === '') return null;
 
-  const bereichTreffer = bereinigt.match(/^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/);
+  const bereichTreffer = bereinigt.match(/^(\d+(?:[.,]\d+)?)-(\d+(?:[.,]\d+)?)$/);
   if (bereichTreffer) {
-    return { typ: 'bereich', von: parseFloat(bereichTreffer[1]), bis: parseFloat(bereichTreffer[2]) };
+    return {
+      typ: 'bereich',
+      von: parseFloat(bereichTreffer[1].replace(',', '.')),
+      bis: parseFloat(bereichTreffer[2].replace(',', '.')),
+    };
   }
 
   if (bereinigt.charAt(0) === '<') {
@@ -579,7 +591,8 @@ function parseZahlfilter(text) {
     if (wert !== null) return { typ: 'groesser', wert: wert };
   }
 
-  if (bereinigt.indexOf(',') !== -1) {
+  const kommaAnzahl = (bereinigt.match(/,/g) || []).length;
+  if (kommaAnzahl >= 2) {
     const werte = bereinigt.split(',').map(function (teil) { return parseEinzelzahl(teil.trim()); });
     if (werte.every(function (wert) { return wert !== null; })) {
       return { typ: 'liste', werte: werte };
@@ -593,25 +606,29 @@ function parseZahlfilter(text) {
 
 // Das Eingabefeld sitzt direkt in der Pop-up-Zeile (kein Klick-zum-Öffnen-
 // Panel wie bei Material/Farbe) — es gibt hier also nichts zu öffnen/
-// schließen. Zusätzlich zum Merken/Zurücksetzen für das Pop-up-Abbrechen
-// prüft es bei jeder Eingabe sofort, ob der Text zu einer der vier
-// Schreibweisen passt, und zeigt sonst eine Fehlermeldung (Buchstaben oder
-// andere unzulässige Zeichen).
+// schließen. Die Fehlermeldung erscheint bewusst NICHT live beim Tippen
+// (das störte mitten in der Eingabe, z. B. bei "0," kurz bevor die "5" noch
+// folgt), sondern erst wenn pruefeUndZeigeFehlerFallsUngueltig() von außen
+// aufgerufen wird — das passiert beim Klick auf das große Pop-up-"Fertig"
+// (siehe Verdrahtung weiter unten).
 function initZahlfilter(praefix) {
   const eingabe = document.getElementById(praefix + '-eingabe');
   const fehlerText = document.getElementById(praefix + '-fehler');
   let standVorPopupOeffnen = '';
 
-  function pruefeEingabe() {
-    const gueltig = eingabe.value.trim() === '' || parseZahlfilter(eingabe.value) !== null;
-    eingabe.classList.toggle('feld-ungueltig', !gueltig);
-    fehlerText.hidden = gueltig;
+  function zeigeFehler(zeigen) {
+    eingabe.classList.toggle('feld-ungueltig', zeigen);
+    fehlerText.hidden = !zeigen;
   }
-
-  eingabe.addEventListener('input', pruefeEingabe);
 
   return {
     getFilter: function () { return parseZahlfilter(eingabe.value); },
+
+    pruefeUndZeigeFehlerFallsUngueltig: function () {
+      const gueltig = eingabe.value.trim() === '' || parseZahlfilter(eingabe.value) !== null;
+      zeigeFehler(!gueltig);
+      return gueltig;
+    },
 
     merkeStandVorOeffnen: function () {
       standVorPopupOeffnen = eingabe.value;
@@ -619,7 +636,7 @@ function initZahlfilter(praefix) {
 
     zuruecksetzenAufStandVorOeffnen: function () {
       eingabe.value = standVorPopupOeffnen;
-      pruefeEingabe();
+      zeigeFehler(false);
     },
   };
 }
@@ -683,6 +700,15 @@ document.getElementById('wollfilter-oeffnen-knopf').addEventListener('click', fu
 });
 
 document.getElementById('wollfilter-fertig').addEventListener('click', function () {
+  // Erst hier, beim Klick auf "Fertig", werden die drei Zahlenfilter
+  // geprüft — nicht während des Tippens. .map() vor .every(), damit
+  // wirklich alle drei geprüft werden (und ihre Fehlermeldung ggf. zeigen),
+  // statt bei der ersten ungültigen Eingabe abzubrechen.
+  const zahlfilterGueltig = [gewichtfilterAuswahl, mengefilterAuswahl, nadelfilterAuswahl]
+    .map(function (filter) { return filter.pruefeUndZeigeFehlerFallsUngueltig(); })
+    .every(function (gueltig) { return gueltig; });
+  if (!zahlfilterGueltig) return; // Pop-up bleibt offen, Fehler sind jetzt sichtbar.
+
   schliesseAlleFilterOptionslisten();
   aktiverWollfilter = baueAktivenFilter();
   zeichneWollschrank();
@@ -696,9 +722,12 @@ document.getElementById('wollfilter-abbrechen').addEventListener('click', functi
 });
 
 /* Zahl aus einem Feld holen. Ein leeres Feld wird null, nicht 0 — "nichts
- * angegeben" und "null Knäuel" sind zwei verschiedene Dinge. */
+ * angegeben" und "null Knäuel" sind zwei verschiedene Dinge. Komma wird vor
+ * dem Umwandeln durch Punkt ersetzt, damit "0,5" oder "3,25" genauso
+ * funktionieren wie "0.5"/"3.25" (feld-gewicht/feld-nadel sind deshalb
+ * type="text" statt "number" — native Zahlenfelder lehnen Kommas meist ab). */
 function zahlOderNull(id) {
-  const wert = document.getElementById(id).value.trim();
+  const wert = document.getElementById(id).value.trim().replace(',', '.');
   if (wert === '') return null;
   const zahl = Number(wert);
   return Number.isFinite(zahl) ? zahl : null;
