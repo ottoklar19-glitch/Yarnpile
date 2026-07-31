@@ -433,6 +433,7 @@ function formularAlsWolle(fotoDatenUrl, vorhandeneId) {
     needle: zahlOderNull('feld-nadel'),
     notes: document.getElementById('feld-notizen').value.trim(),
     photo: fotoDatenUrl,
+    updatedAt: new Date().toISOString(),
   };
 }
 
