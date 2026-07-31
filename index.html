@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yarnpile</title>
+  <!-- Tab-/Homescreen-Icons: Wollknäuel-Logo MIT Hintergrund (bewusst, im
+       Unterschied zum freigestellten Logo in der Kopfzeile) — Browser/Betriebssystem
+       schneiden das Icon ohnehin selbst zu, ein transparentes Icon wirkt dabei
+       oft zufällig statt gestaltet. Quelle: "Logo Yarnpile.jpg" (30.07.2026). -->
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <!-- Schibsted Grotesk (Überschriften) + Familjen Grotesk (Fließtext/UI),
+       siehe design-briefing.md → Typografie (Schritt E2). -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600&family=Schibsted+Grotesk:wght@700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="kopfzeile">
+    <div class="kopfzeile-inhalt">
+      <a class="wortmarke" href="index.html" data-ansicht="start">
+        <img class="wortmarke-logo" src="logo.png" alt="" aria-hidden="true">Yarnpile
+      </a>
+
+      <!-- Burger-Knopf: nur auf dem Handy sichtbar (siehe style.css), öffnet
+           das Menü als Fläche von links statt der Pillen-Reihe. -->
+      <button class="burger-knopf" type="button" id="burger-knopf" aria-label="Menü öffnen" aria-expanded="false" aria-controls="hauptmenue">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4 6h16 M4 12h16 M4 18h16" />
+        </svg>
+      </button>
+
+      <nav class="menue" aria-label="Hauptmenü" id="hauptmenue">
+        <button class="pille" type="button" data-ansicht="leinwand">Raster-Leinwand</button>
+        <button class="pille" type="button" data-ansicht="wollschrank">Wollschrank</button>
+        <button class="pille" type="button" data-ansicht="projekte">Projektübersicht</button>
+      </nav>
+    </div>
+
+    <!-- Abgedunkelter Hintergrund hinter dem geöffneten Handy-Menü, schließt
+         bei Klick. Bewusst INNERHALB der Kopfzeile statt als Geschwister von
+         <header>: .menue liegt per position:fixed weit über die Kopfzeile
+         hinaus, gehört stacking-technisch aber trotzdem zu ihrem Stacking-
+         Context — als Geschwister von <header> lag die Reihenfolge gegenüber
+         der Kopfzeile (z-index 10) nicht eindeutig fest und der Hintergrund
+         fing Klicks auf die Menüpunkte ab. Innerhalb derselben Kopfzeile
+         reicht ein simpler z-index-Vergleich (Menü 60 vs. Hintergrund 50). -->
+    <div class="menue-hintergrund" id="menue-hintergrund" hidden></div>
+  </header>
+
+  <main class="inhalt">
+
+  <!-- Yarnpile ist eine einzige HTML-Seite. Die "Ansichten" unten sind alle
+       gleichzeitig vorhanden, es wird aber immer nur eine angezeigt und die
+       anderen ausgeblendet (siehe zeigeAnsicht() in app.js). Dadurch muss die
+       Kopfzeile nur einmal existieren und beim Wechseln lädt nichts neu. -->
+
+  <section class="ansicht" id="ansicht-start">
+    <p class="eyebrow">Tapestry Crochet</p>
+    <h1 class="titel">Entwirf dein eigenes Muster.</h1>
+    <p class="einleitung">
+      Zeichne dein Häkelmuster Kästchen für Kästchen, behalte deinen Wollvorrat
+      im Blick und finde deine Projekte später wieder.
+    </p>
+
+    <!-- Drei gleichwertige Kacheln, die wie die Pillen oben auf ihre Seite führen.
+         Mini-Grafiken laut design-briefing.md → Startseite (Schritt E4). -->
+    <div class="kacheln">
+      <button class="kachel" type="button" data-ansicht="leinwand">
+        <span class="kachel-grafik" aria-hidden="true">
+          <!-- 4×4-Mosaik (Creme/Hell-Lila/Salbei/Beige), diagonal versetzt.
+               Felder auf 13px verkleinert (30.07.2026), Mittelpunkt der
+               ursprünglichen 16px-Rasterzellen aber beibehalten (x/y jeweils
+               um 1,5px verschoben) — dadurch kleine Lücken zwischen den
+               Feldern für ein aufgeräumteres Bild. -->
+          <svg viewBox="0 0 64 64" focusable="false">
+            <rect x="1.5" y="1.5" width="13" height="13" fill="#FAF6EF" />
+            <rect x="17.5" y="1.5" width="13" height="13" fill="#C6B8DC" />
+            <rect x="33.5" y="1.5" width="13" height="13" fill="#93A283" />
+            <rect x="49.5" y="1.5" width="13" height="13" fill="#EDE4D3" />
+            <rect x="1.5" y="17.5" width="13" height="13" fill="#C6B8DC" />
+            <rect x="17.5" y="17.5" width="13" height="13" fill="#93A283" />
+            <rect x="33.5" y="17.5" width="13" height="13" fill="#EDE4D3" />
+            <rect x="49.5" y="17.5" width="13" height="13" fill="#FAF6EF" />
+            <rect x="1.5" y="33.5" width="13" height="13" fill="#93A283" />
+            <rect x="17.5" y="33.5" width="13" height="13" fill="#EDE4D3" />
+            <rect x="33.5" y="33.5" width="13" height="13" fill="#FAF6EF" />
+            <rect x="49.5" y="33.5" width="13" height="13" fill="#C6B8DC" />
+            <rect x="1.5" y="49.5" width="13" height="13" fill="#EDE4D3" />
+            <rect x="17.5" y="49.5" width="13" height="13" fill="#FAF6EF" />
+            <rect x="33.5" y="49.5" width="13" height="13" fill="#C6B8DC" />
+            <rect x="49.5" y="49.5" width="13" height="13" fill="#93A283" />
+          </svg>
+        </span>
+        <span class="kachel-titel">Raster-Leinwand</span>
+        <span class="kachel-text">Zeichne dein eigenes Tapestry Muster</span>
+      </button>
+
+      <button class="kachel" type="button" data-ansicht="wollschrank">
+        <span class="kachel-grafik" aria-hidden="true">
+          <!-- Regal, linksbündig, nur kleine Knäuel (Beige/Grün oben, Hell-Lila/
+               Beige/Grün unten) — Variante "V3" aus der Icon-Erkundung, siehe
+               mein-projekt/steckbrief/design/icons/icons-sprite.svg#wollregal-links-v3-2-3. -->
+          <svg viewBox="0 0 96 64" focusable="false">
+            <defs>
+              <clipPath id="wollschrank-logo-a"><circle cx="20" cy="12" r="10"/></clipPath>
+              <clipPath id="wollschrank-logo-b"><circle cx="44" cy="12" r="10"/></clipPath>
+              <clipPath id="wollschrank-logo-c"><circle cx="18" cy="46" r="10"/></clipPath>
+              <clipPath id="wollschrank-logo-d"><circle cx="40" cy="46" r="10"/></clipPath>
+              <clipPath id="wollschrank-logo-e"><circle cx="62" cy="46" r="10"/></clipPath>
+            </defs>
+
+            <rect x="8" y="22" width="80" height="6" rx="3" fill="#D9CBB0" />
+            <rect x="8" y="56" width="80" height="6" rx="3" fill="#D9CBB0" />
+
+            <!-- Beige oben (1/2) -->
+            <g clip-path="url(#wollschrank-logo-a)">
+              <circle cx="20" cy="12" r="10" fill="#EDE4D3"/>
+              <rect x="-5" y="8.375" width="50" height="1.25" fill="#F7F3EB" transform="rotate(-30 20 9)"/>
+              <rect x="-5" y="5.375" width="50" height="1.25" fill="#FFFFFF" transform="rotate(30 20 6)"/>
+              <rect x="-5" y="11.375" width="50" height="1.25" fill="#FFFFFF" transform="rotate(30 20 12)"/>
+            </g>
+
+            <!-- Grün oben (2/2) -->
+            <g clip-path="url(#wollschrank-logo-b)">
+              <circle cx="44" cy="12" r="10" fill="#93A283"/>
+              <rect x="19" y="8.375" width="50" height="1.25" fill="#CED5C7" transform="rotate(-30 44 9)"/>
+              <rect x="19" y="5.375" width="50" height="1.25" fill="#FFFFFF" transform="rotate(30 44 6)"/>
+              <rect x="19" y="11.375" width="50" height="1.25" fill="#FFFFFF" transform="rotate(30 44 12)"/>
+            </g>
+
+            <!-- Hell-Lila unten (1/3) -->
+            <g clip-path="url(#wollschrank-logo-c)">
+              <circle cx="18" cy="46" r="10" fill="#C6B8DC"/>
+              <rect x="-7" y="42.375" width="50" height="1.25" fill="#E3DCEE" transform="rotate(-30 18 43)"/>
+              <rect x="-7" y="39.375" width="50" height="1.25" fill="#FAF6EF" transform="rotate(30 18 40)"/>
+              <rect x="-7" y="45.375" width="50" height="1.25" fill="#FAF6EF" transform="rotate(30 18 46)"/>
+            </g>
+
+            <!-- Beige unten (2/3) -->
+            <g clip-path="url(#wollschrank-logo-d)">
+              <circle cx="40" cy="46" r="10" fill="#EDE4D3"/>
+              <rect x="15" y="42.375" width="50" height="1.25" fill="#F7F3EB" transform="rotate(-30 40 43)"/>
+              <rect x="15" y="39.375" width="50" height="1.25" fill="#FFFFFF" transform="rotate(30 40 40)"/>
+              <rect x="15" y="45.375" width="50" height="1.25" fill="#FFFFFF" transform="rotate(30 40 46)"/>
+            </g>
+
+            <!-- Grün unten (3/3) -->
+            <g clip-path="url(#wollschrank-logo-e)">
+              <circle cx="62" cy="46" r="10" fill="#93A283"/>
+              <rect x="37" y="42.375" width="50" height="1.25" fill="#CED5C7" transform="rotate(-30 62 43)"/>
+              <rect x="37" y="39.375" width="50" height="1.25" fill="#FFFFFF" transform="rotate(30 62 40)"/>
+              <rect x="37" y="45.375" width="50" height="1.25" fill="#FFFFFF" transform="rotate(30 62 46)"/>
+            </g>
+          </svg>
+        </span>
+        <span class="kachel-titel">Wollschrank</span>
+        <span class="kachel-text">Trage deine Wolle ein und behalte den Überblick</span>
+      </button>
+
+      <button class="kachel" type="button" data-ansicht="projekte">
+        <span class="kachel-grafik" aria-hidden="true">
+          <!-- Vier gestapelte Balken unterschiedlicher Länge. -->
+          <svg viewBox="0 0 96 64" focusable="false">
+            <rect x="3" y="4" width="90" height="10" rx="5" fill="#FAF6EF" />
+            <rect x="3" y="18" width="70" height="10" rx="5" fill="#C6B8DC" />
+            <rect x="3" y="32" width="50" height="10" rx="5" fill="#93A283" />
+            <rect x="3" y="46" width="30" height="10" rx="5" fill="#EDE4D3" />
+          </svg>
+        </span>
+        <span class="kachel-titel">Projektübersicht</span>
+        <span class="kachel-text">Alle gespeicherten Muster an einem Ort.</span>
+      </button>
+    </div>
+
+    <!-- Backup-Infobox (Schritte D4-D6): einziger Ort im ganzen Programm, an
+         dem Sichern/Einspielen ausgelöst wird, siehe speicherprinzip.md →
+         "Wo das auf dem Startbildschirm auftaucht". -->
+    <section class="infobox">
+      <h3 class="infobox-titel">Deinen Fortschritt speichern</h3>
+      <p class="infobox-text">
+        Alle deine Muster und dein Wollschrank liegen nur auf diesem Gerät. Lade dir
+        ab und zu eine Sicherungsdatei herunter: Damit holst du alles zurück, wenn mal
+        etwas verloren geht — und nimmst es mit, wenn du das Gerät wechselst.
+      </p>
+
+      <div class="knopf-reihe">
+        <button class="knopf knopf--gefuellt" type="button" id="backup-herunterladen-knopf">Backup herunterladen</button>
+        <button class="knopf knopf--umriss" type="button" id="backup-hochladen-knopf">Backup hochladen</button>
+        <input type="file" id="backup-datei-feld" accept=".json,application/json" hidden>
+      </div>
+    </section>
+  </section>
+
+  <!-- Ansicht: Wollschrank (Phase B) -->
+  <section class="ansicht" id="ansicht-wollschrank" hidden>
+    <div class="seitenkopf">
+      <div>
+        <p class="eyebrow">Vorrat</p>
+        <h2 class="seitentitel">Wollschrank</h2>
+      </div>
+
+      <!-- Legt später eine neue Wolle an (Schritt B3), tut jetzt noch nichts. -->
+      <button class="plus-knopf" type="button" aria-label="Neue Wolle hinzufügen">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M12 5 v14 M5 12 h14" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Leerer Zustand: erscheint, solange keine Wolle gespeichert ist. -->
+    <div class="leerer-zustand" id="wollschrank-leer">
+      <svg class="leer-bild" viewBox="0 0 200 180" aria-hidden="true" focusable="false">
+        <!-- Bügel: Halbkreis, liegt hinter allem anderen -->
+        <path d="M60 112 A40 40 0 0 1 140 112" fill="none" stroke="#B6A480" stroke-width="9" stroke-linecap="round" />
+
+        <!-- Korbrand und Korb (Trapez) — nur der leere Korb, keine Wollknäuel mehr (30.07.2026). -->
+        <rect x="38" y="112" width="124" height="15" rx="7" fill="#B6A480" />
+        <path d="M46 127 H154 L138 166 H62 Z" fill="#D9CBB0" />
+      </svg>
+
+      <p class="leer-text">Dein Wollschrank ist noch leer – drück auf das Plus und leg deine erste Wolle rein!</p>
+    </div>
+
+    <!-- Die Karten der einzelnen Wollen werden hier von app.js eingefügt (Schritt B5). -->
+    <div class="wollschrank-liste" id="wollschrank-liste" hidden></div>
+  </section>
+
+  <!-- Ansicht: Formular für eine Wolle (Schritt B3).
+       Später wird dieselbe Maske auch zum Bearbeiten genutzt (Schritt B5). -->
+  <section class="ansicht" id="ansicht-wolle-formular" hidden>
+    <p class="eyebrow">Vorrat</p>
+    <h2 class="seitentitel" id="formular-titel">Neue Wolle</h2>
+
+    <form class="formular" id="wolle-formular">
+      <div class="feld-raster">
+        <div class="feld feld--breit">
+          <label class="feld-label" for="feld-foto">Foto <span class="feld-zusatz">(optional)</span></label>
+
+          <!-- Klickfläche statt des nackten Datei-Feldes. Das echte Feld darunter
+               bleibt bestehen, ist aber unsichtbar — die Klickfläche stößt es nur an. -->
+          <button type="button" class="foto-dropzone" id="foto-dropzone">
+            <svg class="foto-dropzone-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
+              <circle cx="8.5" cy="10" r="1.6" fill="currentColor" />
+              <path d="M4 16 L9 11 L13 15 L16 12 L20 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="foto-dropzone-text">Foto einfügen</span>
+            <img class="foto-dropzone-vorschau" id="foto-dropzone-vorschau" alt="" hidden>
+          </button>
+          <input type="file" id="feld-foto" accept="image/*" hidden>
+        </div>
+
+        <div class="feld">
+          <label class="feld-label" for="feld-material">Material</label>
+          <select class="feld-eingabe" id="feld-material" required>
+            <option value="">Bitte wählen</option>
+            <option>Baumwolle</option>
+            <option>Acrylwolle</option>
+            <option>Schafwolle (Schurwolle)</option>
+            <option>Merinowolle</option>
+            <option>Alpakawolle</option>
+            <option>Wollmischung</option>
+            <option>Bambusgarn</option>
+            <option>Sonstige</option>
+          </select>
+        </div>
+
+        <div class="feld">
+          <label class="feld-label" for="feld-farbe">Farbe</label>
+          <select class="feld-eingabe" id="feld-farbe" required>
+            <option value="">Bitte wählen</option>
+            <option>Weiß</option>
+            <option>Schwarz</option>
+            <option>Grau</option>
+            <option>Beige</option>
+            <option>Braun</option>
+            <option>Rot</option>
+            <option>Orange</option>
+            <option>Gelb</option>
+            <option>Grün</option>
+            <option>Blau</option>
+            <option>Türkis</option>
+            <option>Violett</option>
+            <option>Rosa</option>
+            <option>Mehrfarbig/Meliert</option>
+          </select>
+        </div>
+
+        <div class="feld">
+          <label class="feld-label" for="feld-gewicht">Gewicht <span class="feld-zusatz">(g/m)</span></label>
+          <input class="feld-eingabe" type="number" id="feld-gewicht" min="0" step="0.1" inputmode="decimal">
+        </div>
+
+        <div class="feld">
+          <label class="feld-label" for="feld-menge">Menge <span class="feld-zusatz">(Knäuel)</span></label>
+          <input class="feld-eingabe" type="number" id="feld-menge" min="0" step="1" inputmode="numeric">
+        </div>
+
+        <div class="feld">
+          <label class="feld-label" for="feld-nadel">Nadelstärke <span class="feld-zusatz">(mm)</span></label>
+          <input class="feld-eingabe" type="number" id="feld-nadel" min="0" step="0.5" inputmode="decimal">
+        </div>
+
+        <div class="feld feld--breit">
+          <label class="feld-label" for="feld-notizen">Notizen</label>
+          <textarea class="feld-eingabe" id="feld-notizen" rows="4"></textarea>
+        </div>
+      </div>
+
+      <div class="knopf-reihe">
+        <button class="knopf knopf--gefuellt" type="submit">Speichern</button>
+        <button class="knopf knopf--umriss" type="button" id="formular-abbrechen">Abbrechen</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Ansicht: Leinwand-Startbildschirm (Schritt C1). Größe und Titel wählen,
+       das eigentliche Raster entsteht in Schritt C2. -->
+  <section class="ansicht" id="ansicht-leinwand" hidden>
+    <p class="eyebrow">Muster entwerfen</p>
+    <h2 class="seitentitel">Raster-Leinwand</h2>
+
+    <form class="formular" id="leinwand-start-formular">
+      <div class="feld-raster">
+        <div class="feld">
+          <label class="feld-label" for="leinwand-breite">Breite <span class="feld-zusatz">(Kästchen)</span></label>
+          <input class="feld-eingabe" type="number" id="leinwand-breite" min="1" max="200" value="35" required>
+        </div>
+
+        <div class="feld">
+          <label class="feld-label" for="leinwand-hoehe">Länge <span class="feld-zusatz">(Kästchen)</span></label>
+          <input class="feld-eingabe" type="number" id="leinwand-hoehe" min="1" max="200" value="40" required>
+        </div>
+
+        <div class="feld feld--breit">
+          <label class="feld-label" for="leinwand-titel">Titel <span class="feld-zusatz">(optional)</span></label>
+          <input class="feld-eingabe" type="text" id="leinwand-titel" placeholder="Unbenannt">
+        </div>
+      </div>
+
+      <div class="knopf-reihe">
+        <button class="knopf knopf--gefuellt" type="submit">Leinwand öffnen</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Ansicht: Editor der Raster-Leinwand. Wird nur über den Startbildschirm
+       oben erreicht, hat also keinen eigenen Menüpunkt. Das Raster selbst
+       (Canvas, Zeichnen, Werkzeuge …) entsteht ab Schritt C2. -->
+  <section class="ansicht" id="ansicht-leinwand-editor" hidden>
+    <p class="eyebrow" id="leinwand-editor-groesse">35 × 40 Kästchen</p>
+    <h2 class="seitentitel" id="leinwand-editor-titel">Unbenannt</h2>
+
+    <!-- Endgültiges Editor-Layout (Standard/Handy, Menü rechts/oben) kommt
+         erst als Feinschliff in Schritt C11 — diese einfache Nebeneinander-
+         Anordnung reicht, um die Funktionen bis dahin einzeln zu bauen. -->
+    <div class="leinwand-editor-layout">
+      <!-- Rasterfläche: <canvas>, kein Grid aus einzelnen HTML-Elementen (siehe
+           technische-empfehlung.md → Canvas-Rendering statt DOM-Grid). Vier
+           Streifen — Eckfeld, Spalten-/Zeilennummerierung, eigentliches Raster —
+           bleiben dank CSS "position: sticky" beim Scrollen an Ort und Stelle,
+           statt mit dem Raster mitzuwandern. -->
+      <div class="leinwand-rahmen">
+        <div class="leinwand-scroll">
+          <div class="leinwand-gitter-wrapper" id="leinwand-gitter-wrapper">
+            <canvas class="leinwand-ecke" id="leinwand-ecke"></canvas>
+            <canvas class="leinwand-spalten" id="leinwand-spalten"></canvas>
+            <canvas class="leinwand-zeilen" id="leinwand-zeilen"></canvas>
+
+            <!-- Vorlagenbild (C8) liegt HINTER dem Raster, deshalb im Markup
+                 vor dem Canvas — beide zusammen in einem eigenen Stapel,
+                 der genau die Größe des Canvas übernimmt. -->
+            <div class="leinwand-raster-stapel">
+              <img class="leinwand-vorlage" id="leinwand-vorlage" alt="" hidden>
+              <canvas class="leinwand-raster" id="leinwand-raster"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Funktionsmenü: Zoom (C6), Werkzeuge (C5), Farbwahl (C4), Rückgängig
+           (C7), Vorlagenbild (C8), Speichern (C9), Export (C10) füllen das
+           hier nach und nach von oben nach unten. Reihenfolge ist eine
+           bewusste Abweichung vom Design-Briefing, siehe dort. -->
+      <aside class="leinwand-menue" id="leinwand-menue">
+        <div class="leinwand-menue-abschnitt">
+          <h3 class="leinwand-menue-titel">Zoom</h3>
+          <input class="zoom-regler" type="range" id="zoom-regler" min="-100" max="100" step="5" value="0">
+          <p class="zoom-anzeige" id="zoom-anzeige">0 % · 20 px</p>
+        </div>
+
+        <div class="leinwand-menue-abschnitt">
+          <h3 class="leinwand-menue-titel">Werkzeug</h3>
+          <div class="werkzeug-reihe" id="werkzeug-reihe">
+            <button class="werkzeug-knopf werkzeug-knopf--aktiv" type="button" data-werkzeug="stift">Stift</button>
+            <button class="werkzeug-knopf" type="button" data-werkzeug="radierer">Radierer</button>
+            <button class="werkzeug-knopf" type="button" data-werkzeug="eimer">Eimer</button>
+            <button class="werkzeug-knopf" type="button" data-werkzeug="verschieben">Verschieben</button>
+          </div>
+        </div>
+
+        <div class="leinwand-menue-abschnitt">
+          <h3 class="leinwand-menue-titel">Farbe</h3>
+          <div class="farbpalette" id="farbpalette"></div>
+          <!-- Nur in der Handyansicht sichtbar (siehe style.css): neun
+               Grundfarben plus ein Knopf, der die vollständige Palette im
+               Fenster weiter unten (farbpalette-overlay) öffnet. -->
+          <div class="farbpalette-kompakt" id="farbpalette-kompakt"></div>
+        </div>
+
+        <div class="leinwand-menue-abschnitt">
+          <!-- Ein Schritt = ein zusammenhängender Mal-/Radier-Strich oder ein
+               Eimer-Klick, nicht einzelne Kästchen (siehe app.js). -->
+          <button class="knopf knopf--umriss" type="button" id="rueckgaengig-knopf" disabled>Letzten Schritt zurück</button>
+        </div>
+
+        <div class="leinwand-menue-abschnitt">
+          <!-- Liegt fest bei 75 % sichtbar hinter dem Raster, kein Regler
+               (siehe raster-leinwand.md → Bildvorlage – Ebenen-Konzept). -->
+          <button class="knopf knopf--umriss" type="button" id="vorlage-waehlen-knopf">Vorlagenbild wählen</button>
+          <input type="file" id="vorlage-datei" accept="image/*" hidden>
+        </div>
+
+        <div class="leinwand-menue-abschnitt">
+          <button class="knopf knopf--gefuellt" type="button" id="speichern-knopf">Speichern</button>
+        </div>
+
+        <div class="leinwand-menue-abschnitt">
+          <button class="knopf knopf--umriss" type="button" id="export-knopf">Als PNG exportieren</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Ansicht: Projektübersicht (Schritt D1). Kein "Neues Projekt"-Button
+       hier — neue Projekte entstehen nur über die Raster-Leinwand, siehe
+       projektuebersicht.md → Kopfbereich. Detail-Overlay mit Stift-Button
+       (D3) folgt als eigener Schritt. -->
+  <section class="ansicht" id="ansicht-projekte" hidden>
+    <p class="eyebrow">Deine Muster</p>
+    <h2 class="seitentitel">Projektübersicht</h2>
+
+    <!-- Leerer Zustand (Schritt D2): erscheint, solange keine Projekte
+         gespeichert sind. 5×5-Raster-Illustration, alle Felder weiß
+         (30.07.2026 — ursprünglich eine Kreuz-Musterprobe in Farbe). -->
+    <div class="leerer-zustand" id="projekte-leer">
+      <svg class="leer-bild" viewBox="0 0 180 180" aria-hidden="true" focusable="false">
+        <rect x="8" y="8" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+        <rect x="42" y="8" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+        <rect x="76" y="8" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+        <rect x="110" y="8" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+        <rect x="144" y="8" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+
+        <rect x="8" y="42" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+        <rect x="42" y="42" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+        <rect x="76" y="42" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+        <rect x="110" y="42" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+        <rect x="144" y="42" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+
+        <rect x="8" y="76" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+        <rect x="42" y="76" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+        <rect x="76" y="76" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+        <rect x="110" y="76" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+        <rect x="144" y="76" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+
+        <rect x="8" y="110" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+        <rect x="42" y="110" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+        <rect x="76" y="110" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+        <rect x="110" y="110" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+        <rect x="144" y="110" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+
+        <rect x="8" y="144" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+        <rect x="42" y="144" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+        <rect x="76" y="144" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+        <rect x="110" y="144" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+        <rect x="144" y="144" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#DCD3C2" stroke-width="2" />
+      </svg>
+
+      <p class="leer-text">Du hast noch keine Projekte – starte deine erste Leinwand!</p>
+      <button class="knopf knopf--gefuellt" type="button" data-ansicht="leinwand">Leinwand öffnen</button>
+    </div>
+
+    <!-- Die Projekt-Karten werden hier von app.js eingefügt (Schritt D1). -->
+    <div class="projekte-liste" id="projekte-liste" hidden></div>
+  </section>
+  </main>
+
+  <!-- Detail-Overlay einer Wolle (Schritt B6). Liegt bewusst außerhalb der
+       "Ansichten" oben — ein Overlay legt sich über die aktuelle Seite,
+       statt eine eigene Seite zu sein. -->
+  <div class="overlay" id="wolle-detail-overlay" hidden>
+    <div class="overlay-karte overlay-karte--breit">
+      <div class="wolle-detail-foto" id="wolle-detail-foto"></div>
+
+      <h3 class="overlay-titel" id="wolle-detail-material"></h3>
+
+      <dl class="wolle-detail-liste">
+        <div class="wolle-detail-zeile">
+          <dt class="feld-label">Farbe</dt>
+          <dd class="wolle-detail-wert" id="wolle-detail-farbe"></dd>
+        </div>
+        <div class="wolle-detail-zeile">
+          <dt class="feld-label">Gewicht</dt>
+          <dd class="wolle-detail-wert" id="wolle-detail-gewicht"></dd>
+        </div>
+        <div class="wolle-detail-zeile">
+          <dt class="feld-label">Menge</dt>
+          <dd class="wolle-detail-wert" id="wolle-detail-menge"></dd>
+        </div>
+        <div class="wolle-detail-zeile">
+          <dt class="feld-label">Nadelstärke</dt>
+          <dd class="wolle-detail-wert" id="wolle-detail-nadel"></dd>
+        </div>
+        <div class="wolle-detail-zeile">
+          <dt class="feld-label">Notizen</dt>
+          <dd class="wolle-detail-wert" id="wolle-detail-notizen"></dd>
+        </div>
+      </dl>
+
+      <div class="knopf-reihe">
+        <button class="knopf knopf--warnung" type="button" id="wolle-detail-loeschen"><svg class="knopf-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 7h14 M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2 M7 7l1 13a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2l1-13 M10 11v6 M14 11v6" /></svg>Löschen</button>
+        <button class="knopf knopf--umriss" type="button" id="wolle-detail-schliessen">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sicherheitsabfrage vorm Löschen (Schritt B6). Eigenes, zweites Overlay,
+       damit "Löschen" nicht versehentlich in einem Klick passiert. -->
+  <div class="overlay" id="loeschen-overlay" hidden>
+    <div class="overlay-karte">
+      <h3 class="overlay-titel">Wolle löschen?</h3>
+      <p class="overlay-text">Die Wolle wird von diesem Gerät entfernt. Rückholen geht nur über ein Backup.</p>
+      <div class="knopf-reihe">
+        <button class="knopf knopf--warnung-gefuellt" type="button" id="loeschen-bestaetigen"><svg class="knopf-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 7h14 M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2 M7 7l1 13a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2l1-13 M10 11v6 M14 11v6" /></svg>Löschen</button>
+        <button class="knopf knopf--umriss" type="button" id="loeschen-abbrechen">Abbrechen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bestätigung nach dem PNG-Export (Schritt C10) — laut speicherprinzip.md
+       → Dialoge bewusst nur Überschrift plus Button, kein weiterer Text. -->
+  <div class="overlay" id="png-export-overlay" hidden>
+    <div class="overlay-karte">
+      <h3 class="overlay-titel">Als PNG exportiert</h3>
+      <div class="knopf-reihe">
+        <button class="knopf knopf--gefuellt" type="button" id="png-export-schliessen">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vollständige Farbpalette als eigenes Fenster (Feinschliff nach C11):
+       Die kompakte Leiste im Editor-Menü zeigt in der Handyansicht nur neun
+       Grundfarben, hier kommt bei Bedarf die komplette 42-Farben-Palette
+       dazu — dieselbe Liste wie im Menü, siehe app.js. -->
+  <div class="overlay" id="farbpalette-overlay" hidden>
+    <div class="overlay-karte">
+      <h3 class="overlay-titel">Alle Farben</h3>
+      <div class="farbpalette" id="farbpalette-popup"></div>
+      <div class="knopf-reihe">
+        <button class="knopf knopf--umriss" type="button" id="farbpalette-schliessen">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail-Overlay eines Projekts (Schritt D3). Stift-Button auf der Karte
+       öffnet dieses Overlay; die Karte selbst ist nicht klickbar (anders als
+       beim Wollschrank, siehe projektuebersicht.md → Bekannter Stand). -->
+  <div class="overlay" id="projekt-detail-overlay" hidden>
+    <div class="overlay-karte overlay-karte--breit">
+      <!-- Großes Vorschaubild, Klick öffnet das Projekt direkt im Editor —
+           dieselbe Aktion wie "Zum Bearbeiten öffnen" darunter. -->
+      <button type="button" class="projekt-detail-vorschau" id="projekt-detail-vorschau" aria-label="Projekt bearbeiten"></button>
+
+      <h3 class="overlay-titel" id="projekt-detail-titel"></h3>
+      <p class="projekt-karte-groesse" id="projekt-detail-groesse"></p>
+      <p class="projekt-karte-datum" id="projekt-detail-datum"></p>
+
+      <div class="knopf-reihe">
+        <button class="knopf knopf--gefuellt" type="button" id="projekt-detail-bearbeiten">Zum Bearbeiten öffnen</button>
+      </div>
+      <div class="knopf-reihe">
+        <button class="knopf knopf--umriss" type="button" id="projekt-detail-umbenennen">Umbenennen</button>
+        <button class="knopf knopf--umriss" type="button" id="projekt-detail-duplizieren">Duplizieren</button>
+        <button class="knopf knopf--umriss" type="button" id="projekt-detail-export">Als PNG exportieren</button>
+      </div>
+      <div class="knopf-reihe">
+        <button class="knopf knopf--warnung" type="button" id="projekt-detail-loeschen"><svg class="knopf-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 7h14 M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2 M7 7l1 13a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2l1-13 M10 11v6 M14 11v6" /></svg>Löschen</button>
+        <button class="knopf knopf--umriss" type="button" id="projekt-detail-schliessen">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Umbenennen-Dialog (Schritt D3): eigenes kleines Formular statt eines
+       nativen prompt()-Fensters, damit es zum restlichen Erscheinungsbild passt. -->
+  <div class="overlay" id="projekt-umbenennen-overlay" hidden>
+    <div class="overlay-karte">
+      <h3 class="overlay-titel">Projekt umbenennen</h3>
+      <form id="projekt-umbenennen-formular">
+        <div class="feld">
+          <label class="feld-label" for="projekt-umbenennen-titel">Titel</label>
+          <input class="feld-eingabe" type="text" id="projekt-umbenennen-titel" required>
+        </div>
+        <div class="knopf-reihe">
+          <button class="knopf knopf--gefuellt" type="submit">Speichern</button>
+          <button class="knopf knopf--umriss" type="button" id="projekt-umbenennen-abbrechen">Abbrechen</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Sicherheitsabfrage vorm Löschen eines Projekts (Schritt D3) — eigenes
+       Overlay statt Wiederverwendung von loeschen-overlay oben, weil dessen
+       Wortlaut fest auf "Wolle" zugeschnitten ist. -->
+  <div class="overlay" id="projekt-loeschen-overlay" hidden>
+    <div class="overlay-karte">
+      <h3 class="overlay-titel">Projekt löschen?</h3>
+      <p class="overlay-text">Das Projekt wird von diesem Gerät entfernt. Rückholen geht nur über ein Backup.</p>
+      <div class="knopf-reihe">
+        <button class="knopf knopf--warnung-gefuellt" type="button" id="projekt-loeschen-bestaetigen"><svg class="knopf-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 7h14 M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2 M7 7l1 13a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2l1-13 M10 11v6 M14 11v6" /></svg>Löschen</button>
+        <button class="knopf knopf--umriss" type="button" id="projekt-loeschen-abbrechen">Abbrechen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bestätigung nach dem Backup-Download (Schritt D4) — Wortlaut laut
+       speicherprinzip.md → Dialoge, ergänzt um den Dateinamen. -->
+  <div class="overlay" id="backup-download-overlay" hidden>
+    <div class="overlay-karte">
+      <h3 class="overlay-titel">Backup heruntergeladen</h3>
+      <p class="overlay-text">Wir packen deine Muster und deinen Wollschrank in eine Datei. Leg sie irgendwo ab, wo du sie wiederfindest.</p>
+      <p class="overlay-text" id="backup-download-dateiname"></p>
+      <div class="knopf-reihe">
+        <button class="knopf knopf--gefuellt" type="button" id="backup-download-schliessen">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hinweis, wenn eine Backup-Datei ein unzulässiges Foto-Feld enthält
+       (code-review-2026-07-30.md → Tier 1, Punkt 1) — z. B. eine Adresse statt
+       einer echten Bild-Datei. Eigenes Overlay statt des Fehlerhinweis-Banners
+       (backup-fehler-hinweis), weil es ein eigenständiger Ablehnungsgrund ist,
+       kein Format-/Versionsfehler. Import wird in diesem Fall abgebrochen. -->
+  <div class="overlay" id="backup-foto-unzulaessig-overlay" hidden>
+    <div class="overlay-karte">
+      <h3 class="overlay-titel">Datei nicht zulässig</h3>
+      <p class="overlay-text">Diese Sicherungsdatei enthält ein Foto in einem nicht erlaubten Format und wird deshalb nicht eingespielt.</p>
+      <div class="knopf-reihe">
+        <button class="knopf knopf--gefuellt" type="button" id="backup-foto-unzulaessig-schliessen">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sicherheitsabfrage vorm Einspielen eines Backups (Schritt D5) — erst
+       nach dieser Bestätigung werden die vorhandenen Daten ersetzt, kein
+       automatisches Zusammenführen. Wortlaut laut speicherprinzip.md → Dialoge. -->
+  <div class="overlay" id="backup-upload-overlay" hidden>
+    <div class="overlay-karte">
+      <h3 class="overlay-titel">Backup einspielen?</h3>
+      <p class="overlay-text">Eine Sicherungsdatei einspielen. Alles, was jetzt auf diesem Gerät liegt, wird dabei ersetzt.</p>
+      <div class="knopf-reihe">
+        <button class="knopf knopf--gefuellt" type="button" id="backup-upload-bestaetigen">Einspielen</button>
+        <button class="knopf knopf--umriss" type="button" id="backup-upload-abbrechen">Abbrechen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hinweis bei ungültiger/fremder Backup-Datei (Schritt D5) — dieselbe
+       Fehler-Rolle wie in farbpalette.md → Statusfarben (nicht die "Warnung"-
+       Rolle des Speicher-voll-Hinweises: hier wurde die Datei komplett
+       abgelehnt, nicht nur ein Teil davon übersprungen). -->
+  <div class="backup-fehler-hinweis" id="backup-fehler-hinweis" role="status" hidden></div>
+
+  <!-- Speicher-voll-Hinweis (Schritt B7, seit code-review-2026-07-30.md →
+       Tier 2, Punkt 4 auch bei komplettem Speicher-Fehlschlag von Wolle und
+       Leinwand-Projekt genutzt). Liegt wie die Overlays außerhalb der
+       Ansichten, damit er unabhängig davon erscheinen kann, wo man gerade
+       ist — verschwindet von selbst wieder oder per Klick. Der Text hier ist
+       nur ein Platzhalter: zeigeSpeicherVollHinweis() in app.js setzt ihn vor
+       jeder Anzeige passend zum jeweiligen Fall neu. -->
+  <div class="speicher-hinweis" id="speicher-hinweis" role="status" hidden>
+    Der Speicher ist voll — aus Speicherplatzgründen konnte kein weiteres Foto gespeichert werden. Die Wolle wurde trotzdem ohne Bild angelegt.
+  </div>
+
+  <footer class="seitenfuss">
+    Yarnpile <span id="version">–</span>
+  </footer>
+
+  <script src="storage.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
