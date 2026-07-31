@@ -417,12 +417,22 @@ document.getElementById('formular-abbrechen').addEventListener('click', function
  * Die eigentliche Auswahl je Kategorie (G3/G4) und das Anwenden des Filters
  * auf die Kartenliste (G5) folgen erst in den nächsten Schritten. */
 const wollfilterOverlay = document.getElementById('wollfilter-overlay');
+const wollfilterAbbrechenKnopf = document.getElementById('wollfilter-abbrechen');
+
+// Schließt alle offenen Options-Listen (Material/Farbe, Schritt G3) — als
+// Absicherung, damit nie eine Liste im Hintergrund offen (und der
+// Pop-up-Abbrechen dadurch dauerhaft ausgeblendet) zurückbleibt.
+function schliesseAlleFilterOptionslisten() {
+  offeneFilterMehrfachauswahlen.forEach(function (schliessen) { schliessen(); });
+}
 
 document.getElementById('wollfilter-oeffnen-knopf').addEventListener('click', function () {
+  schliesseAlleFilterOptionslisten();
   wollfilterOverlay.hidden = false;
 });
 
 document.getElementById('wollfilter-fertig').addEventListener('click', function () {
+  schliesseAlleFilterOptionslisten();
   wollfilterOverlay.hidden = true;
 });
 
@@ -487,9 +497,15 @@ function initFilterMehrfachauswahl(praefix) {
     text.classList.toggle('filter-auswahl-text--aktiv', hatAuswahl);
   }
 
+  // Solange diese Options-Liste offen ist, wird das Abbrechen des großen
+  // Pop-ups (2. Ebene) ausgeblendet — sonst stünden zwei Abbrechen-Knöpfe
+  // gleichzeitig sichtbar/erreichbar da (der des Pop-ups und der dieser
+  // Liste), was zu Verwechslungen führt. Nur diese eine Liste selbst
+  // schließt sich über ihr eigenes Fertig/Abbrechen (siehe oben).
   function schliessen() {
     optionenBox.hidden = true;
     knopf.setAttribute('aria-expanded', 'false');
+    wollfilterAbbrechenKnopf.hidden = false;
   }
 
   knopf.addEventListener('click', function () {
@@ -499,6 +515,7 @@ function initFilterMehrfachauswahl(praefix) {
     checkboxenAufAuswahlSetzen(bestaetigteAuswahl);
     optionenBox.hidden = false;
     knopf.setAttribute('aria-expanded', 'true');
+    wollfilterAbbrechenKnopf.hidden = true;
   });
 
   fertigKnopf.addEventListener('click', function () {
