@@ -417,11 +417,9 @@ document.getElementById('formular-abbrechen').addEventListener('click', function
  * Die eigentliche Auswahl je Kategorie (G3/G4) und das Anwenden des Filters
  * auf die Kartenliste (G5) folgen erst in den nächsten Schritten. */
 const wollfilterOverlay = document.getElementById('wollfilter-overlay');
-const wollfilterAbbrechenKnopf = document.getElementById('wollfilter-abbrechen');
 
 // Schließt alle offenen Options-Listen (Material/Farbe, Schritt G3) — als
-// Absicherung, damit nie eine Liste im Hintergrund offen (und der
-// Pop-up-Abbrechen dadurch dauerhaft ausgeblendet) zurückbleibt.
+// Absicherung, damit nie eine Liste im Hintergrund offen zurückbleibt.
 function schliesseAlleFilterOptionslisten() {
   offeneFilterMehrfachauswahlen.forEach(function (schliessen) { schliessen(); });
 }
@@ -443,10 +441,12 @@ document.getElementById('wollfilter-abbrechen').addEventListener('click', functi
 /* --- Material-/Farbfilter: Mehrfachauswahl (Schritt G3) ---
  * Holt die Optionen aus den vorhandenen Formular-Dropdowns (feld-material/
  * feld-farbe), statt die Werte hier ein zweites Mal zu pflegen. Jede
- * Mehrfachauswahl merkt sich ihre zuletzt bestätigte Auswahl getrennt von den
- * (evtl. noch unbestätigten) Checkbox-Häkchen, damit "Abbrechen" sauber auf
- * den bestätigten Stand zurücksetzen kann — unabhängig vom großen
- * Pop-up-Fertig/Abbrechen aus Schritt G2. */
+ * Mehrfachauswahl merkt sich ihre zuletzt bestätigte Auswahl; "Fertig"
+ * übernimmt die aktuell angehakten Checkboxen als neue Bestätigung. Ein
+ * eigenes Abbrechen gibt es auf dieser Ebene bewusst nicht (mehr) — beim
+ * erneuten Öffnen werden die Checkboxen ohnehin auf den zuletzt bestätigten
+ * Stand zurückgesetzt, Verwerfen der ganzen Filterauswahl läuft über das
+ * Pop-up-Abbrechen aus Schritt G2. */
 function optionenAusSelect(selectId) {
   return Array.from(document.getElementById(selectId).options)
     .map(function (option) { return option.value; })
@@ -478,7 +478,6 @@ function initFilterMehrfachauswahl(praefix) {
   const text = document.getElementById(praefix + '-text');
   const optionenBox = document.getElementById(praefix + '-optionen');
   const fertigKnopf = document.getElementById(praefix + '-fertig');
-  const abbrechenKnopf = document.getElementById(praefix + '-abbrechen');
   let bestaetigteAuswahl = [];
 
   function checkboxen() {
@@ -497,36 +496,27 @@ function initFilterMehrfachauswahl(praefix) {
     text.classList.toggle('filter-auswahl-text--aktiv', hatAuswahl);
   }
 
-  // Solange diese Options-Liste offen ist, wird das Abbrechen des großen
-  // Pop-ups (2. Ebene) ausgeblendet — sonst stünden zwei Abbrechen-Knöpfe
-  // gleichzeitig sichtbar/erreichbar da (der des Pop-ups und der dieser
-  // Liste), was zu Verwechslungen führt. Nur diese eine Liste selbst
-  // schließt sich über ihr eigenes Fertig/Abbrechen (siehe oben).
   function schliessen() {
     optionenBox.hidden = true;
     knopf.setAttribute('aria-expanded', 'false');
-    wollfilterAbbrechenKnopf.hidden = false;
   }
 
   knopf.addEventListener('click', function () {
     offeneFilterMehrfachauswahlen.forEach(function (andere) {
       if (andere !== schliessen) andere();
     });
+    // Setzt die Checkboxen bei jedem Öffnen auf den zuletzt bestätigten Stand
+    // zurück — dadurch braucht diese Liste kein eigenes Abbrechen: unfertige
+    // Häkchen von einem vorherigen Öffnen (ohne "Fertig") werden so verworfen.
     checkboxenAufAuswahlSetzen(bestaetigteAuswahl);
     optionenBox.hidden = false;
     knopf.setAttribute('aria-expanded', 'true');
-    wollfilterAbbrechenKnopf.hidden = true;
   });
 
   fertigKnopf.addEventListener('click', function () {
     bestaetigteAuswahl = checkboxen().filter(function (checkbox) { return checkbox.checked; })
       .map(function (checkbox) { return checkbox.value; });
     zeigeAuswahlImFeld();
-    schliessen();
-  });
-
-  abbrechenKnopf.addEventListener('click', function () {
-    checkboxenAufAuswahlSetzen(bestaetigteAuswahl);
     schliessen();
   });
 
