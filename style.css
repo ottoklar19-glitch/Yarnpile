@@ -495,12 +495,13 @@ h1, h2, h3,
 }
 
 .filter-knopf svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.2;
+  stroke-width: 1.6;
   stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* Wollfilter-Pop-up (Schritt G2): die fünf Kategorien linksbündig
