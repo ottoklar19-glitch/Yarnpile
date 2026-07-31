@@ -321,7 +321,10 @@
 
         <div class="feld">
           <label class="feld-label" for="feld-menge">Menge <span class="feld-zusatz">(Knäuel)</span></label>
-          <input class="feld-eingabe" type="number" id="feld-menge" min="0" step="1" inputmode="numeric">
+          <!-- Wie feld-gewicht/feld-nadel: type="text" statt "number", damit
+               "2,5" nicht von der nativen Zahlenfeld-Validierung blockiert
+               wird (die zuvor beim Speichern einen Browser-Fehler auslöste). -->
+          <input class="feld-eingabe" type="text" id="feld-menge" inputmode="decimal">
         </div>
 
         <div class="feld">
