@@ -632,6 +632,56 @@ h1, h2, h3,
   border-top: 1px solid #DCD3C2;
 }
 
+/* Zahlenfilter Gewicht/Menge/Nadelstärke (Schritt G4): Eingabefeld + kleiner
+   Fragezeichen-Knopf nebeneinander in derselben Options-Fläche wie
+   Material/Farbe. */
+.filter-zahl-zeile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-zahl-eingabe {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 40px;
+  font-size: 15px;
+}
+
+/* Bewusst kleiner als die sonst übliche 44px-Touch-Ziel-Vorgabe — dieselbe,
+   bereits akzeptierte Ausnahme wie beim 34px-Stift-Button auf den Karten
+   (siehe design-briefing.md → Wollschrank): eine untergeordnete Zusatzaktion
+   direkt neben dem eigentlichen Eingabefeld. */
+.filter-hilfe-knopf {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #5C4B7D;
+  border-radius: 999px;
+  background: transparent;
+  color: #5C4B7D;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms;
+}
+
+.filter-hilfe-knopf:hover {
+  background: rgba(92, 75, 125, 0.08);
+}
+
+.zahlfilter-hilfe-liste {
+  margin: 0 0 24px;
+  padding-left: 20px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: #2E2541;
+}
+
 /* --- Formular (Schritt B3) --- */
 
 .formular {

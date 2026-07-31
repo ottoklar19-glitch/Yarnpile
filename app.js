@@ -536,7 +536,127 @@ baueFilterOptionsliste('materialfilter-optionen-liste', optionenAusSelect('feld-
 baueFilterOptionsliste('farbfilter-optionen-liste', optionenAusSelect('feld-farbe'));
 const materialfilterAuswahl = initFilterMehrfachauswahl('materialfilter');
 const farbfilterAuswahl = initFilterMehrfachauswahl('farbfilter');
-const alleFilterAuswahlen = [materialfilterAuswahl, farbfilterAuswahl];
+
+/* --- Zahlenfilter Gewicht/Menge/Nadelstärke (Schritt G4) ---
+ * Erkennt die vier vorgegebenen Schreibweisen aus wollschrank.md → Wollfilter
+ * → Gewicht, Menge, Nadelstärke. Absichtlich nur "." als Dezimaltrennzeichen
+ * (wie bei den Formularfeldern feld-gewicht/feld-nadel) — "," ist hier
+ * ausschließlich der Listen-Trenner (z. B. "3,5,7"), eine Doppelrolle als
+ * Dezimaltrennzeichen würde beides mehrdeutig machen. */
+function parseEinzelzahl(text) {
+  return /^\d+(\.\d+)?$/.test(text) ? parseFloat(text) : null;
+}
+
+function parseZahlfilter(text) {
+  const bereinigt = text.trim();
+  if (bereinigt === '') return null;
+
+  const bereichTreffer = bereinigt.match(/^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/);
+  if (bereichTreffer) {
+    return { typ: 'bereich', von: parseFloat(bereichTreffer[1]), bis: parseFloat(bereichTreffer[2]) };
+  }
+
+  if (bereinigt.charAt(0) === '<') {
+    const wert = parseEinzelzahl(bereinigt.slice(1));
+    if (wert !== null) return { typ: 'kleiner', wert: wert };
+  }
+
+  if (bereinigt.charAt(0) === '>') {
+    const wert = parseEinzelzahl(bereinigt.slice(1));
+    if (wert !== null) return { typ: 'groesser', wert: wert };
+  }
+
+  if (bereinigt.indexOf(',') !== -1) {
+    const werte = bereinigt.split(',').map(function (teil) { return parseEinzelzahl(teil.trim()); });
+    if (werte.every(function (wert) { return wert !== null; })) {
+      return { typ: 'liste', werte: werte };
+    }
+    return null;
+  }
+
+  const einzelwert = parseEinzelzahl(bereinigt);
+  return einzelwert !== null ? { typ: 'einzelwert', wert: einzelwert } : null;
+}
+
+// Dieselbe Grundstruktur wie initFilterMehrfachauswahl (öffnen/Fertig/
+// Absprung-Schnappschuss für das Pop-up-Abbrechen), aber mit einem freien
+// Textfeld statt Checkboxen. Ob der eingegebene Text zu einer der vier
+// Schreibweisen passt, entscheidet erst getFilter() bei Bedarf (G5) —
+// "Fertig" übernimmt hier bewusst auch nicht erkennbaren Text unverändert,
+// eine Fehlermeldung ist für diesen Schritt nicht vorgesehen.
+function initZahlfilter(praefix) {
+  const knopf = document.getElementById(praefix + '-oeffnen-knopf');
+  const text = document.getElementById(praefix + '-text');
+  const optionenBox = document.getElementById(praefix + '-optionen');
+  const eingabe = document.getElementById(praefix + '-eingabe');
+  const fertigKnopf = document.getElementById(praefix + '-fertig');
+  let bestaetigterText = '';
+  let standVorPopupOeffnen = '';
+
+  function zeigeAuswahlImFeld() {
+    const hatAuswahl = bestaetigterText !== '';
+    text.textContent = hatAuswahl ? bestaetigterText : 'Alle';
+    text.classList.toggle('filter-auswahl-text--aktiv', hatAuswahl);
+  }
+
+  function schliessen() {
+    optionenBox.hidden = true;
+    knopf.setAttribute('aria-expanded', 'false');
+  }
+
+  knopf.addEventListener('click', function () {
+    offeneFilterMehrfachauswahlen.forEach(function (andere) {
+      if (andere !== schliessen) andere();
+    });
+    // Wie bei Material/Farbe: beim Öffnen auf den zuletzt bestätigten Stand
+    // zurücksetzen, damit auch dieses Feld ohne eigenes Abbrechen auskommt.
+    eingabe.value = bestaetigterText;
+    optionenBox.hidden = false;
+    knopf.setAttribute('aria-expanded', 'true');
+  });
+
+  fertigKnopf.addEventListener('click', function () {
+    bestaetigterText = eingabe.value.trim();
+    zeigeAuswahlImFeld();
+    schliessen();
+  });
+
+  offeneFilterMehrfachauswahlen.push(schliessen);
+
+  return {
+    getFilter: function () { return parseZahlfilter(bestaetigterText); },
+
+    merkeStandVorOeffnen: function () {
+      standVorPopupOeffnen = bestaetigterText;
+    },
+
+    zuruecksetzenAufStandVorOeffnen: function () {
+      bestaetigterText = standVorPopupOeffnen;
+      zeigeAuswahlImFeld();
+      eingabe.value = bestaetigterText;
+    },
+  };
+}
+
+const gewichtfilterAuswahl = initZahlfilter('gewichtfilter');
+const mengefilterAuswahl = initZahlfilter('mengefilter');
+const nadelfilterAuswahl = initZahlfilter('nadelfilter');
+
+// Eine gemeinsame Erklärung für alle drei "?"-Knöpfe (derselbe Text überall).
+const zahlfilterHilfeOverlay = document.getElementById('zahlfilter-hilfe-overlay');
+document.querySelectorAll('[data-oeffnet-zahlfilter-hilfe]').forEach(function (knopf) {
+  knopf.addEventListener('click', function () {
+    zahlfilterHilfeOverlay.hidden = false;
+  });
+});
+document.getElementById('zahlfilter-hilfe-schliessen').addEventListener('click', function () {
+  zahlfilterHilfeOverlay.hidden = true;
+});
+
+const alleFilterAuswahlen = [
+  materialfilterAuswahl, farbfilterAuswahl,
+  gewichtfilterAuswahl, mengefilterAuswahl, nadelfilterAuswahl,
+];
 
 // Öffnen: aktuellen Stand aller Kategorie-Filter merken, damit "Abbrechen"
 // weiß, wohin es zurückspringen soll. Fertig: einfach schließen, der zuletzt
