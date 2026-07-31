@@ -605,17 +605,6 @@ const gewichtfilterAuswahl = initZahlfilter('gewichtfilter');
 const mengefilterAuswahl = initZahlfilter('mengefilter');
 const nadelfilterAuswahl = initZahlfilter('nadelfilter');
 
-// Eine gemeinsame Erklärung für alle drei "?"-Knöpfe (derselbe Text überall).
-const zahlfilterHilfeOverlay = document.getElementById('zahlfilter-hilfe-overlay');
-document.querySelectorAll('[data-oeffnet-zahlfilter-hilfe]').forEach(function (knopf) {
-  knopf.addEventListener('click', function () {
-    zahlfilterHilfeOverlay.hidden = false;
-  });
-});
-document.getElementById('zahlfilter-hilfe-schliessen').addEventListener('click', function () {
-  zahlfilterHilfeOverlay.hidden = true;
-});
-
 const alleFilterAuswahlen = [
   materialfilterAuswahl, farbfilterAuswahl,
   gewichtfilterAuswahl, mengefilterAuswahl, nadelfilterAuswahl,
