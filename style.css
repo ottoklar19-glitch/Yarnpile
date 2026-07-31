@@ -516,6 +516,7 @@ h1, h2, h3,
 
 .filter-zeile {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -639,6 +640,27 @@ h1, h2, h3,
   width: 180px;
   min-height: 40px;
   font-size: 15px;
+}
+
+/* Ungültige Schreibweise (Buchstaben o. ä.): Rand in der Warnfarbe aus
+   design-briefing.md → Farbpalette, dieselbe Farbrolle wie bei Löschen. */
+.filter-zahl-eingabe.feld-ungueltig {
+  border-color: #E0B4B4;
+}
+
+.filter-zahl-eingabe.feld-ungueltig:focus {
+  outline-color: #A32424;
+  border-color: #A32424;
+}
+
+/* Erscheint unter dem Feld, sobald die Eingabe zu keiner der vier
+   Schreibweisen passt — durch flex-wrap auf .filter-zeile rutscht sie in eine
+   eigene, volle Zeile statt den Feldnamen zu verdrängen. */
+.filter-zahl-fehler {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+  color: #A32424;
 }
 
 /* --- Formular (Schritt B3) --- */

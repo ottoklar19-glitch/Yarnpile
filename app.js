@@ -580,13 +580,22 @@ function parseZahlfilter(text) {
 
 // Das Eingabefeld sitzt direkt in der Pop-up-Zeile (kein Klick-zum-Öffnen-
 // Panel wie bei Material/Farbe) — es gibt hier also nichts zu öffnen/
-// schließen. Einzige Aufgabe: für das Pop-up-Abbrechen den Text-Stand beim
-// Öffnen des großen Pop-ups merken und bei Bedarf wiederherstellen. Ob der
-// eingegebene Text zu einer der vier Schreibweisen passt, entscheidet erst
-// getFilter() bei Bedarf (G5).
+// schließen. Zusätzlich zum Merken/Zurücksetzen für das Pop-up-Abbrechen
+// prüft es bei jeder Eingabe sofort, ob der Text zu einer der vier
+// Schreibweisen passt, und zeigt sonst eine Fehlermeldung (Buchstaben oder
+// andere unzulässige Zeichen).
 function initZahlfilter(praefix) {
   const eingabe = document.getElementById(praefix + '-eingabe');
+  const fehlerText = document.getElementById(praefix + '-fehler');
   let standVorPopupOeffnen = '';
+
+  function pruefeEingabe() {
+    const gueltig = eingabe.value.trim() === '' || parseZahlfilter(eingabe.value) !== null;
+    eingabe.classList.toggle('feld-ungueltig', !gueltig);
+    fehlerText.hidden = gueltig;
+  }
+
+  eingabe.addEventListener('input', pruefeEingabe);
 
   return {
     getFilter: function () { return parseZahlfilter(eingabe.value); },
@@ -597,6 +606,7 @@ function initZahlfilter(praefix) {
 
     zuruecksetzenAufStandVorOeffnen: function () {
       eingabe.value = standVorPopupOeffnen;
+      pruefeEingabe();
     },
   };
 }
