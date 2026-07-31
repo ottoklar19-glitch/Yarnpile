@@ -234,6 +234,17 @@
       <p class="leer-text">Dein Wollschrank ist noch leer – drück auf das Plus und leg deine erste Wolle rein!</p>
     </div>
 
+    <!-- Leerer Zustand für "keine Treffer" bei aktivem Filter (Schritt G5) —
+         anders als oben GIBT es hier Wolle, nur passt keine zur Auswahl. -->
+    <div class="leerer-zustand" id="wollschrank-keine-treffer" hidden>
+      <svg class="leer-bild" viewBox="0 0 200 180" aria-hidden="true" focusable="false">
+        <path d="M60 112 A40 40 0 0 1 140 112" fill="none" stroke="#B6A480" stroke-width="9" stroke-linecap="round" />
+        <rect x="38" y="112" width="124" height="15" rx="7" fill="#B6A480" />
+        <path d="M46 127 H154 L138 166 H62 Z" fill="#D9CBB0" />
+      </svg>
+      <p class="leer-text">Du hast noch keine Wolle dieser Art</p>
+    </div>
+
     <!-- Die Karten der einzelnen Wollen werden hier von app.js eingefügt (Schritt B5). -->
     <div class="wollschrank-liste" id="wollschrank-liste" hidden></div>
   </section>

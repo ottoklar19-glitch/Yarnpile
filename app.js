@@ -31,17 +31,30 @@ if (!metaVersionsErgebnis.ok) {
  * statt einer leeren Fläche. Sobald etwas drin ist, erscheint stattdessen die
  * Kartenliste. */
 const wollschrankLeer = document.getElementById('wollschrank-leer');
+const wollschrankKeineTreffer = document.getElementById('wollschrank-keine-treffer');
 const wollschrankListe = document.getElementById('wollschrank-liste');
+
+// Zuletzt über das Wollfilter-Pop-up mit "Fertig" bestätigter Filter-Stand
+// (Schritt G5). Leere Kategorien (leeres Array / null) bedeuten "kein Filter
+// für diese Kategorie" — wolleErfuelltFilter() lässt sie dann durch, siehe
+// unten. Verdrahtung mit dem Pop-up-Fertig-Knopf weiter unten im Wollfilter-
+// Abschnitt.
+let aktiverWollfilter = { material: [], farbe: [], gewicht: null, menge: null, nadel: null };
 
 function zeichneWollschrank() {
   const wollen = Speicher.ladeWolle();
-  const istLeer = wollen.length === 0;
+  const sichtbareWollen = wollen.filter(function (wolle) {
+    return wolleErfuelltFilter(wolle, aktiverWollfilter);
+  });
 
-  wollschrankLeer.hidden = !istLeer;
-  wollschrankListe.hidden = istLeer;
+  // Drei sich gegenseitig ausschließende Zustände: gar keine Wolle vorhanden,
+  // Wolle vorhanden aber nichts trifft den aktiven Filter, oder Treffer da.
+  wollschrankLeer.hidden = wollen.length !== 0;
+  wollschrankKeineTreffer.hidden = wollen.length === 0 || sichtbareWollen.length !== 0;
+  wollschrankListe.hidden = sichtbareWollen.length === 0;
 
-  if (!istLeer) {
-    zeichneWollListe(wollen);
+  if (sichtbareWollen.length !== 0) {
+    zeichneWollListe(sichtbareWollen);
   }
 }
 
@@ -620,13 +633,49 @@ const alleFilterAuswahlen = [
   gewichtfilterAuswahl, mengefilterAuswahl, nadelfilterAuswahl,
 ];
 
+/* --- Filter tatsächlich anwenden (Schritt G5) ---
+ * Verknüpfung laut wollschrank.md → Wollfilter → Verknüpfungslogik:
+ * innerhalb einer Kategorie ODER (z. B. mehrere angehakte Farben, oder eine
+ * Zahlenliste wie "3,5,7"), zwischen Kategorien UND (Material UND Farbe UND
+ * Gewicht UND …, jeweils nur wenn für die Kategorie überhaupt etwas
+ * eingestellt ist). */
+function zahlErfuelltFilter(wert, filter) {
+  if (wert === null || wert === undefined) return false;
+  switch (filter.typ) {
+    case 'einzelwert': return wert === filter.wert;
+    case 'liste': return filter.werte.indexOf(wert) !== -1;
+    case 'bereich': return wert >= filter.von && wert <= filter.bis;
+    case 'kleiner': return wert < filter.wert;
+    case 'groesser': return wert > filter.wert;
+    default: return true;
+  }
+}
+
+function wolleErfuelltFilter(wolle, filter) {
+  if (filter.material.length > 0 && filter.material.indexOf(wolle.material) === -1) return false;
+  if (filter.farbe.length > 0 && filter.farbe.indexOf(wolle.color) === -1) return false;
+  if (filter.gewicht && !zahlErfuelltFilter(wolle.weight, filter.gewicht)) return false;
+  if (filter.menge && !zahlErfuelltFilter(wolle.amount, filter.menge)) return false;
+  if (filter.nadel && !zahlErfuelltFilter(wolle.needle, filter.nadel)) return false;
+  return true;
+}
+
+function baueAktivenFilter() {
+  return {
+    material: materialfilterAuswahl.getAuswahl(),
+    farbe: farbfilterAuswahl.getAuswahl(),
+    gewicht: gewichtfilterAuswahl.getFilter(),
+    menge: mengefilterAuswahl.getFilter(),
+    nadel: nadelfilterAuswahl.getFilter(),
+  };
+}
+
 // Öffnen: aktuellen Stand aller Kategorie-Filter merken, damit "Abbrechen"
-// weiß, wohin es zurückspringen soll. Fertig: einfach schließen, der zuletzt
-// bestätigte Stand bleibt stehen (wird zum neuen "Stand vor dem Öffnen" beim
-// nächsten Öffnen). Abbrechen: alle Kategorie-Filter auf den gemerkten Stand
-// zurücksetzen, bevor das Pop-up verschwindet — genau das war bisher die
-// Lücke: Abbrechen hat bislang nur das Pop-up versteckt, ohne bereits über
-// die einzelnen "Fertig"-Knöpfe bestätigte Auswahlen wieder zu verwerfen.
+// weiß, wohin es zurückspringen soll. Fertig: den aktuellen Stand als neuen
+// aktiven Filter übernehmen und die Kartenliste damit neu zeichnen — bis
+// hierhin (nicht schon bei den einzelnen Kategorie-Fertig-Knöpfen) wird laut
+// wollschrank.md → Ergebnis tatsächlich gefiltert. Abbrechen: alle Kategorie-
+// Filter auf den gemerkten Stand zurücksetzen, ohne die Liste anzufassen.
 document.getElementById('wollfilter-oeffnen-knopf').addEventListener('click', function () {
   schliesseAlleFilterOptionslisten();
   alleFilterAuswahlen.forEach(function (filter) { filter.merkeStandVorOeffnen(); });
@@ -635,6 +684,8 @@ document.getElementById('wollfilter-oeffnen-knopf').addEventListener('click', fu
 
 document.getElementById('wollfilter-fertig').addEventListener('click', function () {
   schliesseAlleFilterOptionslisten();
+  aktiverWollfilter = baueAktivenFilter();
+  zeichneWollschrank();
   wollfilterOverlay.hidden = true;
 });
 
