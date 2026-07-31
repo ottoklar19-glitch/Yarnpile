@@ -413,9 +413,11 @@ document.getElementById('formular-abbrechen').addEventListener('click', function
 });
 
 /* --- Wollfilter-Pop-up (Schritt G2) ---
- * Grundgerüst: öffnet/schließt nur das Pop-up mit den fünf Kategorienamen.
- * Die eigentliche Auswahl je Kategorie (G3/G4) und das Anwenden des Filters
- * auf die Kartenliste (G5) folgen erst in den nächsten Schritten. */
+ * Grundgerüst: öffnet/schließt das Pop-up mit den fünf Kategorienamen und
+ * regelt das Verwerfen aller Änderungen über "Abbrechen" (siehe Verdrahtung
+ * weiter unten, nach den einzelnen Kategorie-Filtern). Das eigentliche
+ * Anwenden des Filters auf die Kartenliste (G5) folgt erst im nächsten
+ * Schritt. */
 const wollfilterOverlay = document.getElementById('wollfilter-overlay');
 
 // Schließt alle offenen Options-Listen (Material/Farbe, Schritt G3) — als
@@ -423,20 +425,6 @@ const wollfilterOverlay = document.getElementById('wollfilter-overlay');
 function schliesseAlleFilterOptionslisten() {
   offeneFilterMehrfachauswahlen.forEach(function (schliessen) { schliessen(); });
 }
-
-document.getElementById('wollfilter-oeffnen-knopf').addEventListener('click', function () {
-  schliesseAlleFilterOptionslisten();
-  wollfilterOverlay.hidden = false;
-});
-
-document.getElementById('wollfilter-fertig').addEventListener('click', function () {
-  schliesseAlleFilterOptionslisten();
-  wollfilterOverlay.hidden = true;
-});
-
-document.getElementById('wollfilter-abbrechen').addEventListener('click', function () {
-  wollfilterOverlay.hidden = true;
-});
 
 /* --- Material-/Farbfilter: Mehrfachauswahl (Schritt G3) ---
  * Holt die Optionen aus den vorhandenen Formular-Dropdowns (feld-material/
@@ -479,6 +467,10 @@ function initFilterMehrfachauswahl(praefix) {
   const optionenBox = document.getElementById(praefix + '-optionen');
   const fertigKnopf = document.getElementById(praefix + '-fertig');
   let bestaetigteAuswahl = [];
+  // Schnappschuss des Stands beim Öffnen des GROSSEN Pop-ups (nicht dieser
+  // Liste) — merkeStandVorOeffnen()/zuruecksetzenAufStandVorOeffnen() werden
+  // von der Pop-up-Verdrahtung weiter unten aufgerufen.
+  let standVorPopupOeffnen = [];
 
   function checkboxen() {
     return Array.from(optionenBox.querySelectorAll('input[type="checkbox"]'));
@@ -524,6 +516,19 @@ function initFilterMehrfachauswahl(praefix) {
 
   return {
     getAuswahl: function () { return bestaetigteAuswahl.slice(); },
+
+    merkeStandVorOeffnen: function () {
+      standVorPopupOeffnen = bestaetigteAuswahl.slice();
+    },
+
+    // Wirft alles weg, was seit dem Öffnen des großen Pop-ups über "Fertig"
+    // dieser Liste bestätigt wurde, und stellt Feldtext + Checkboxen wieder
+    // auf den davor gültigen Stand zurück.
+    zuruecksetzenAufStandVorOeffnen: function () {
+      bestaetigteAuswahl = standVorPopupOeffnen.slice();
+      zeigeAuswahlImFeld();
+      checkboxenAufAuswahlSetzen(bestaetigteAuswahl);
+    },
   };
 }
 
@@ -531,6 +536,31 @@ baueFilterOptionsliste('materialfilter-optionen-liste', optionenAusSelect('feld-
 baueFilterOptionsliste('farbfilter-optionen-liste', optionenAusSelect('feld-farbe'));
 const materialfilterAuswahl = initFilterMehrfachauswahl('materialfilter');
 const farbfilterAuswahl = initFilterMehrfachauswahl('farbfilter');
+const alleFilterAuswahlen = [materialfilterAuswahl, farbfilterAuswahl];
+
+// Öffnen: aktuellen Stand aller Kategorie-Filter merken, damit "Abbrechen"
+// weiß, wohin es zurückspringen soll. Fertig: einfach schließen, der zuletzt
+// bestätigte Stand bleibt stehen (wird zum neuen "Stand vor dem Öffnen" beim
+// nächsten Öffnen). Abbrechen: alle Kategorie-Filter auf den gemerkten Stand
+// zurücksetzen, bevor das Pop-up verschwindet — genau das war bisher die
+// Lücke: Abbrechen hat bislang nur das Pop-up versteckt, ohne bereits über
+// die einzelnen "Fertig"-Knöpfe bestätigte Auswahlen wieder zu verwerfen.
+document.getElementById('wollfilter-oeffnen-knopf').addEventListener('click', function () {
+  schliesseAlleFilterOptionslisten();
+  alleFilterAuswahlen.forEach(function (filter) { filter.merkeStandVorOeffnen(); });
+  wollfilterOverlay.hidden = false;
+});
+
+document.getElementById('wollfilter-fertig').addEventListener('click', function () {
+  schliesseAlleFilterOptionslisten();
+  wollfilterOverlay.hidden = true;
+});
+
+document.getElementById('wollfilter-abbrechen').addEventListener('click', function () {
+  schliesseAlleFilterOptionslisten();
+  alleFilterAuswahlen.forEach(function (filter) { filter.zuruecksetzenAufStandVorOeffnen(); });
+  wollfilterOverlay.hidden = true;
+});
 
 /* Zahl aus einem Feld holen. Ein leeres Feld wird null, nicht 0 — "nichts
  * angegeben" und "null Knäuel" sind zwei verschiedene Dinge. */
