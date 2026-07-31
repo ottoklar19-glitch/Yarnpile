@@ -31,17 +31,30 @@ if (!metaVersionsErgebnis.ok) {
  * statt einer leeren Fläche. Sobald etwas drin ist, erscheint stattdessen die
  * Kartenliste. */
 const wollschrankLeer = document.getElementById('wollschrank-leer');
+const wollschrankKeineTreffer = document.getElementById('wollschrank-keine-treffer');
 const wollschrankListe = document.getElementById('wollschrank-liste');
+
+// Zuletzt über das Wollfilter-Pop-up mit "Fertig" bestätigter Filter-Stand
+// (Schritt G5). Leere Kategorien (leeres Array / null) bedeuten "kein Filter
+// für diese Kategorie" — wolleErfuelltFilter() lässt sie dann durch, siehe
+// unten. Verdrahtung mit dem Pop-up-Fertig-Knopf weiter unten im Wollfilter-
+// Abschnitt.
+let aktiverWollfilter = { material: [], farbe: [], gewicht: null, menge: null, nadel: null };
 
 function zeichneWollschrank() {
   const wollen = Speicher.ladeWolle();
-  const istLeer = wollen.length === 0;
+  const sichtbareWollen = wollen.filter(function (wolle) {
+    return wolleErfuelltFilter(wolle, aktiverWollfilter);
+  });
 
-  wollschrankLeer.hidden = !istLeer;
-  wollschrankListe.hidden = istLeer;
+  // Drei sich gegenseitig ausschließende Zustände: gar keine Wolle vorhanden,
+  // Wolle vorhanden aber nichts trifft den aktiven Filter, oder Treffer da.
+  wollschrankLeer.hidden = wollen.length !== 0;
+  wollschrankKeineTreffer.hidden = wollen.length === 0 || sichtbareWollen.length !== 0;
+  wollschrankListe.hidden = sichtbareWollen.length === 0;
 
-  if (!istLeer) {
-    zeichneWollListe(wollen);
+  if (sichtbareWollen.length !== 0) {
+    zeichneWollListe(sichtbareWollen);
   }
 }
 
@@ -412,10 +425,309 @@ document.getElementById('formular-abbrechen').addEventListener('click', function
   zeigeAnsicht('wollschrank');
 });
 
+/* --- Wollfilter-Pop-up (Schritt G2) ---
+ * Grundgerüst: öffnet/schließt das Pop-up mit den fünf Kategorienamen und
+ * regelt das Verwerfen aller Änderungen über "Abbrechen" (siehe Verdrahtung
+ * weiter unten, nach den einzelnen Kategorie-Filtern). Das eigentliche
+ * Anwenden des Filters auf die Kartenliste (G5) folgt erst im nächsten
+ * Schritt. */
+const wollfilterOverlay = document.getElementById('wollfilter-overlay');
+
+// Schließt alle offenen Options-Listen (Material/Farbe, Schritt G3) — als
+// Absicherung, damit nie eine Liste im Hintergrund offen zurückbleibt.
+function schliesseAlleFilterOptionslisten() {
+  offeneFilterMehrfachauswahlen.forEach(function (schliessen) { schliessen(); });
+}
+
+/* --- Material-/Farbfilter: Mehrfachauswahl (Schritt G3) ---
+ * Holt die Optionen aus den vorhandenen Formular-Dropdowns (feld-material/
+ * feld-farbe), statt die Werte hier ein zweites Mal zu pflegen. Jede
+ * Mehrfachauswahl merkt sich ihre zuletzt bestätigte Auswahl; "Fertig"
+ * übernimmt die aktuell angehakten Checkboxen als neue Bestätigung. Ein
+ * eigenes Abbrechen gibt es auf dieser Ebene bewusst nicht (mehr) — beim
+ * erneuten Öffnen werden die Checkboxen ohnehin auf den zuletzt bestätigten
+ * Stand zurückgesetzt, Verwerfen der ganzen Filterauswahl läuft über das
+ * Pop-up-Abbrechen aus Schritt G2. */
+function optionenAusSelect(selectId) {
+  return Array.from(document.getElementById(selectId).options)
+    .map(function (option) { return option.value; })
+    .filter(function (wert) { return wert !== ''; });
+}
+
+function baueFilterOptionsliste(containerId, optionen) {
+  const container = document.getElementById(containerId);
+  optionen.forEach(function (wert) {
+    const zeile = document.createElement('label');
+    zeile.className = 'filter-option';
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.value = wert;
+
+    zeile.appendChild(checkbox);
+    zeile.appendChild(document.createTextNode(wert));
+    container.appendChild(zeile);
+  });
+}
+
+// Alle offenen Mehrfachauswahl-Listen — beim Öffnen einer wird jede andere
+// zuerst geschlossen, damit sich die schwebenden Listen nicht überlappen.
+const offeneFilterMehrfachauswahlen = [];
+
+function initFilterMehrfachauswahl(praefix) {
+  const knopf = document.getElementById(praefix + '-oeffnen-knopf');
+  const text = document.getElementById(praefix + '-text');
+  const optionenBox = document.getElementById(praefix + '-optionen');
+  const fertigKnopf = document.getElementById(praefix + '-fertig');
+  let bestaetigteAuswahl = [];
+  // Schnappschuss des Stands beim Öffnen des GROSSEN Pop-ups (nicht dieser
+  // Liste) — merkeStandVorOeffnen()/zuruecksetzenAufStandVorOeffnen() werden
+  // von der Pop-up-Verdrahtung weiter unten aufgerufen.
+  let standVorPopupOeffnen = [];
+
+  function checkboxen() {
+    return Array.from(optionenBox.querySelectorAll('input[type="checkbox"]'));
+  }
+
+  function checkboxenAufAuswahlSetzen(auswahl) {
+    checkboxen().forEach(function (checkbox) {
+      checkbox.checked = auswahl.indexOf(checkbox.value) !== -1;
+    });
+  }
+
+  function zeigeAuswahlImFeld() {
+    const hatAuswahl = bestaetigteAuswahl.length > 0;
+    text.textContent = hatAuswahl ? bestaetigteAuswahl.join(', ') : 'Alle';
+    text.classList.toggle('filter-auswahl-text--aktiv', hatAuswahl);
+  }
+
+  function schliessen() {
+    optionenBox.hidden = true;
+    knopf.setAttribute('aria-expanded', 'false');
+  }
+
+  knopf.addEventListener('click', function () {
+    offeneFilterMehrfachauswahlen.forEach(function (andere) {
+      if (andere !== schliessen) andere();
+    });
+    // Setzt die Checkboxen bei jedem Öffnen auf den zuletzt bestätigten Stand
+    // zurück — dadurch braucht diese Liste kein eigenes Abbrechen: unfertige
+    // Häkchen von einem vorherigen Öffnen (ohne "Fertig") werden so verworfen.
+    checkboxenAufAuswahlSetzen(bestaetigteAuswahl);
+    optionenBox.hidden = false;
+    knopf.setAttribute('aria-expanded', 'true');
+  });
+
+  fertigKnopf.addEventListener('click', function () {
+    bestaetigteAuswahl = checkboxen().filter(function (checkbox) { return checkbox.checked; })
+      .map(function (checkbox) { return checkbox.value; });
+    zeigeAuswahlImFeld();
+    schliessen();
+  });
+
+  offeneFilterMehrfachauswahlen.push(schliessen);
+
+  return {
+    getAuswahl: function () { return bestaetigteAuswahl.slice(); },
+
+    merkeStandVorOeffnen: function () {
+      standVorPopupOeffnen = bestaetigteAuswahl.slice();
+    },
+
+    // Wirft alles weg, was seit dem Öffnen des großen Pop-ups über "Fertig"
+    // dieser Liste bestätigt wurde, und stellt Feldtext + Checkboxen wieder
+    // auf den davor gültigen Stand zurück.
+    zuruecksetzenAufStandVorOeffnen: function () {
+      bestaetigteAuswahl = standVorPopupOeffnen.slice();
+      zeigeAuswahlImFeld();
+      checkboxenAufAuswahlSetzen(bestaetigteAuswahl);
+    },
+  };
+}
+
+baueFilterOptionsliste('materialfilter-optionen-liste', optionenAusSelect('feld-material'));
+baueFilterOptionsliste('farbfilter-optionen-liste', optionenAusSelect('feld-farbe'));
+const materialfilterAuswahl = initFilterMehrfachauswahl('materialfilter');
+const farbfilterAuswahl = initFilterMehrfachauswahl('farbfilter');
+
+/* --- Zahlenfilter Gewicht/Menge/Nadelstärke (Schritt G4) ---
+ * Erkennt die vier vorgegebenen Schreibweisen aus wollschrank.md → Wollfilter
+ * → Gewicht, Menge, Nadelstärke — inklusive Komma als Dezimaltrennzeichen
+ * (z. B. "0,5" oder "3,25"), damit es sich genauso eintippen lässt wie in den
+ * Formularfeldern feld-gewicht/feld-nadel.
+ *
+ * Komma spielt hier zwei Rollen (Dezimaltrennzeichen UND Listen-Trenner wie
+ * bei "3,5,7") — das ist bei genau einem Komma mehrdeutig ("3,5" könnte
+ * Dezimalzahl 3,5 oder Liste [3, 5] sein). Bewusste Regel: **genau ein**
+ * Komma wird als Dezimaltrennzeichen gelesen, **ab zwei** Kommas eindeutig
+ * als Liste (eine einzelne Dezimalzahl hat nie zwei Kommas). Nebenwirkung:
+ * eine Zwei-Werte-Liste wie "3,5" lässt sich dadurch nicht mehr eingeben —
+ * als Ausweg funktioniert dafür weiterhin ein Von-Bis-Bereich oder eine
+ * Liste mit mehr als zwei Werten. */
+function parseEinzelzahl(text) {
+  return /^\d+([.,]\d+)?$/.test(text) ? parseFloat(text.replace(',', '.')) : null;
+}
+
+function parseZahlfilter(text) {
+  const bereinigt = text.trim();
+  if (bereinigt === '') return null;
+
+  const bereichTreffer = bereinigt.match(/^(\d+(?:[.,]\d+)?)-(\d+(?:[.,]\d+)?)$/);
+  if (bereichTreffer) {
+    return {
+      typ: 'bereich',
+      von: parseFloat(bereichTreffer[1].replace(',', '.')),
+      bis: parseFloat(bereichTreffer[2].replace(',', '.')),
+    };
+  }
+
+  if (bereinigt.charAt(0) === '<') {
+    const wert = parseEinzelzahl(bereinigt.slice(1));
+    if (wert !== null) return { typ: 'kleiner', wert: wert };
+  }
+
+  if (bereinigt.charAt(0) === '>') {
+    const wert = parseEinzelzahl(bereinigt.slice(1));
+    if (wert !== null) return { typ: 'groesser', wert: wert };
+  }
+
+  const kommaAnzahl = (bereinigt.match(/,/g) || []).length;
+  if (kommaAnzahl >= 2) {
+    const werte = bereinigt.split(',').map(function (teil) { return parseEinzelzahl(teil.trim()); });
+    if (werte.every(function (wert) { return wert !== null; })) {
+      return { typ: 'liste', werte: werte };
+    }
+    return null;
+  }
+
+  const einzelwert = parseEinzelzahl(bereinigt);
+  return einzelwert !== null ? { typ: 'einzelwert', wert: einzelwert } : null;
+}
+
+// Das Eingabefeld sitzt direkt in der Pop-up-Zeile (kein Klick-zum-Öffnen-
+// Panel wie bei Material/Farbe) — es gibt hier also nichts zu öffnen/
+// schließen. Die Fehlermeldung erscheint bewusst NICHT live beim Tippen
+// (das störte mitten in der Eingabe, z. B. bei "0," kurz bevor die "5" noch
+// folgt), sondern erst wenn pruefeUndZeigeFehlerFallsUngueltig() von außen
+// aufgerufen wird — das passiert beim Klick auf das große Pop-up-"Fertig"
+// (siehe Verdrahtung weiter unten).
+function initZahlfilter(praefix) {
+  const eingabe = document.getElementById(praefix + '-eingabe');
+  const fehlerText = document.getElementById(praefix + '-fehler');
+  let standVorPopupOeffnen = '';
+
+  function zeigeFehler(zeigen) {
+    eingabe.classList.toggle('feld-ungueltig', zeigen);
+    fehlerText.hidden = !zeigen;
+  }
+
+  return {
+    getFilter: function () { return parseZahlfilter(eingabe.value); },
+
+    pruefeUndZeigeFehlerFallsUngueltig: function () {
+      const gueltig = eingabe.value.trim() === '' || parseZahlfilter(eingabe.value) !== null;
+      zeigeFehler(!gueltig);
+      return gueltig;
+    },
+
+    merkeStandVorOeffnen: function () {
+      standVorPopupOeffnen = eingabe.value;
+    },
+
+    zuruecksetzenAufStandVorOeffnen: function () {
+      eingabe.value = standVorPopupOeffnen;
+      zeigeFehler(false);
+    },
+  };
+}
+
+const gewichtfilterAuswahl = initZahlfilter('gewichtfilter');
+const mengefilterAuswahl = initZahlfilter('mengefilter');
+const nadelfilterAuswahl = initZahlfilter('nadelfilter');
+
+const alleFilterAuswahlen = [
+  materialfilterAuswahl, farbfilterAuswahl,
+  gewichtfilterAuswahl, mengefilterAuswahl, nadelfilterAuswahl,
+];
+
+/* --- Filter tatsächlich anwenden (Schritt G5) ---
+ * Verknüpfung laut wollschrank.md → Wollfilter → Verknüpfungslogik:
+ * innerhalb einer Kategorie ODER (z. B. mehrere angehakte Farben, oder eine
+ * Zahlenliste wie "3,5,7"), zwischen Kategorien UND (Material UND Farbe UND
+ * Gewicht UND …, jeweils nur wenn für die Kategorie überhaupt etwas
+ * eingestellt ist). */
+function zahlErfuelltFilter(wert, filter) {
+  if (wert === null || wert === undefined) return false;
+  switch (filter.typ) {
+    case 'einzelwert': return wert === filter.wert;
+    case 'liste': return filter.werte.indexOf(wert) !== -1;
+    case 'bereich': return wert >= filter.von && wert <= filter.bis;
+    case 'kleiner': return wert < filter.wert;
+    case 'groesser': return wert > filter.wert;
+    default: return true;
+  }
+}
+
+function wolleErfuelltFilter(wolle, filter) {
+  if (filter.material.length > 0 && filter.material.indexOf(wolle.material) === -1) return false;
+  if (filter.farbe.length > 0 && filter.farbe.indexOf(wolle.color) === -1) return false;
+  if (filter.gewicht && !zahlErfuelltFilter(wolle.weight, filter.gewicht)) return false;
+  if (filter.menge && !zahlErfuelltFilter(wolle.amount, filter.menge)) return false;
+  if (filter.nadel && !zahlErfuelltFilter(wolle.needle, filter.nadel)) return false;
+  return true;
+}
+
+function baueAktivenFilter() {
+  return {
+    material: materialfilterAuswahl.getAuswahl(),
+    farbe: farbfilterAuswahl.getAuswahl(),
+    gewicht: gewichtfilterAuswahl.getFilter(),
+    menge: mengefilterAuswahl.getFilter(),
+    nadel: nadelfilterAuswahl.getFilter(),
+  };
+}
+
+// Öffnen: aktuellen Stand aller Kategorie-Filter merken, damit "Abbrechen"
+// weiß, wohin es zurückspringen soll. Fertig: den aktuellen Stand als neuen
+// aktiven Filter übernehmen und die Kartenliste damit neu zeichnen — bis
+// hierhin (nicht schon bei den einzelnen Kategorie-Fertig-Knöpfen) wird laut
+// wollschrank.md → Ergebnis tatsächlich gefiltert. Abbrechen: alle Kategorie-
+// Filter auf den gemerkten Stand zurücksetzen, ohne die Liste anzufassen.
+document.getElementById('wollfilter-oeffnen-knopf').addEventListener('click', function () {
+  schliesseAlleFilterOptionslisten();
+  alleFilterAuswahlen.forEach(function (filter) { filter.merkeStandVorOeffnen(); });
+  wollfilterOverlay.hidden = false;
+});
+
+document.getElementById('wollfilter-fertig').addEventListener('click', function () {
+  // Erst hier, beim Klick auf "Fertig", werden die drei Zahlenfilter
+  // geprüft — nicht während des Tippens. .map() vor .every(), damit
+  // wirklich alle drei geprüft werden (und ihre Fehlermeldung ggf. zeigen),
+  // statt bei der ersten ungültigen Eingabe abzubrechen.
+  const zahlfilterGueltig = [gewichtfilterAuswahl, mengefilterAuswahl, nadelfilterAuswahl]
+    .map(function (filter) { return filter.pruefeUndZeigeFehlerFallsUngueltig(); })
+    .every(function (gueltig) { return gueltig; });
+  if (!zahlfilterGueltig) return; // Pop-up bleibt offen, Fehler sind jetzt sichtbar.
+
+  schliesseAlleFilterOptionslisten();
+  aktiverWollfilter = baueAktivenFilter();
+  zeichneWollschrank();
+  wollfilterOverlay.hidden = true;
+});
+
+document.getElementById('wollfilter-abbrechen').addEventListener('click', function () {
+  schliesseAlleFilterOptionslisten();
+  alleFilterAuswahlen.forEach(function (filter) { filter.zuruecksetzenAufStandVorOeffnen(); });
+  wollfilterOverlay.hidden = true;
+});
+
 /* Zahl aus einem Feld holen. Ein leeres Feld wird null, nicht 0 — "nichts
- * angegeben" und "null Knäuel" sind zwei verschiedene Dinge. */
+ * angegeben" und "null Knäuel" sind zwei verschiedene Dinge. Komma wird vor
+ * dem Umwandeln durch Punkt ersetzt, damit "0,5" oder "3,25" genauso
+ * funktionieren wie "0.5"/"3.25" (feld-gewicht/feld-nadel sind deshalb
+ * type="text" statt "number" — native Zahlenfelder lehnen Kommas meist ab). */
 function zahlOderNull(id) {
-  const wert = document.getElementById(id).value.trim();
+  const wert = document.getElementById(id).value.trim().replace(',', '.');
   if (wert === '') return null;
   const zahl = Number(wert);
   return Number.isFinite(zahl) ? zahl : null;
@@ -433,6 +745,7 @@ function formularAlsWolle(fotoDatenUrl, vorhandeneId) {
     needle: zahlOderNull('feld-nadel'),
     notes: document.getElementById('feld-notizen').value.trim(),
     photo: fotoDatenUrl,
+    updatedAt: new Date().toISOString(),
   };
 }
 

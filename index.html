@@ -203,12 +203,21 @@
         <h2 class="seitentitel">Wollschrank</h2>
       </div>
 
-      <!-- Legt später eine neue Wolle an (Schritt B3), tut jetzt noch nichts. -->
-      <button class="plus-knopf" type="button" aria-label="Neue Wolle hinzufügen">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M12 5 v14 M5 12 h14" />
-        </svg>
-      </button>
+      <div class="seitenkopf-knoepfe">
+        <!-- Öffnet das Filter-Pop-up (Schritt G2), noch ohne Filterfunktion. -->
+        <button class="filter-knopf" type="button" aria-label="Wolle filtern" id="wollfilter-oeffnen-knopf">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+          </svg>
+        </button>
+
+        <!-- Legt später eine neue Wolle an (Schritt B3), tut jetzt noch nichts. -->
+        <button class="plus-knopf" type="button" aria-label="Neue Wolle hinzufügen">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 5 v14 M5 12 h14" />
+          </svg>
+        </button>
+      </div>
     </div>
 
     <!-- Leerer Zustand: erscheint, solange keine Wolle gespeichert ist. -->
@@ -223,6 +232,17 @@
       </svg>
 
       <p class="leer-text">Dein Wollschrank ist noch leer – drück auf das Plus und leg deine erste Wolle rein!</p>
+    </div>
+
+    <!-- Leerer Zustand für "keine Treffer" bei aktivem Filter (Schritt G5) —
+         anders als oben GIBT es hier Wolle, nur passt keine zur Auswahl. -->
+    <div class="leerer-zustand" id="wollschrank-keine-treffer" hidden>
+      <svg class="leer-bild" viewBox="0 0 200 180" aria-hidden="true" focusable="false">
+        <path d="M60 112 A40 40 0 0 1 140 112" fill="none" stroke="#B6A480" stroke-width="9" stroke-linecap="round" />
+        <rect x="38" y="112" width="124" height="15" rx="7" fill="#B6A480" />
+        <path d="M46 127 H154 L138 166 H62 Z" fill="#D9CBB0" />
+      </svg>
+      <p class="leer-text">Du hast noch keine Wolle dieser Art</p>
     </div>
 
     <!-- Die Karten der einzelnen Wollen werden hier von app.js eingefügt (Schritt B5). -->
@@ -292,17 +312,24 @@
 
         <div class="feld">
           <label class="feld-label" for="feld-gewicht">Gewicht <span class="feld-zusatz">(g/m)</span></label>
-          <input class="feld-eingabe" type="number" id="feld-gewicht" min="0" step="0.1" inputmode="decimal">
+          <!-- type="text" statt "number": native Zahlenfelder akzeptieren in
+               den meisten Browsern kein Komma als Dezimaltrennzeichen, hier
+               soll aber z. B. "0,5" gehen — die Kommaprüfung/-umwandlung
+               übernimmt zahlOderNull() in app.js. -->
+          <input class="feld-eingabe" type="text" id="feld-gewicht" inputmode="decimal">
         </div>
 
         <div class="feld">
           <label class="feld-label" for="feld-menge">Menge <span class="feld-zusatz">(Knäuel)</span></label>
-          <input class="feld-eingabe" type="number" id="feld-menge" min="0" step="1" inputmode="numeric">
+          <!-- Wie feld-gewicht/feld-nadel: type="text" statt "number", damit
+               "2,5" nicht von der nativen Zahlenfeld-Validierung blockiert
+               wird (die zuvor beim Speichern einen Browser-Fehler auslöste). -->
+          <input class="feld-eingabe" type="text" id="feld-menge" inputmode="decimal">
         </div>
 
         <div class="feld">
           <label class="feld-label" for="feld-nadel">Nadelstärke <span class="feld-zusatz">(mm)</span></label>
-          <input class="feld-eingabe" type="number" id="feld-nadel" min="0" step="0.5" inputmode="decimal">
+          <input class="feld-eingabe" type="text" id="feld-nadel" inputmode="decimal">
         </div>
 
         <div class="feld feld--breit">
@@ -524,6 +551,77 @@
       <div class="knopf-reihe">
         <button class="knopf knopf--warnung" type="button" id="wolle-detail-loeschen"><svg class="knopf-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 7h14 M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2 M7 7l1 13a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2l1-13 M10 11v6 M14 11v6" /></svg>Löschen</button>
         <button class="knopf knopf--umriss" type="button" id="wolle-detail-schliessen">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wollfilter-Pop-up (Schritt G2). Grundgerüst mit den fünf Kategorien,
+       noch ohne Auswahlfunktion dahinter (folgt in G3/G4). Fertig/Abbrechen
+       schließen das Pop-up nur; erst mit der Filterlogik aus G5 wertet
+       "Fertig" die Auswahl auch aus. -->
+  <div class="overlay" id="wollfilter-overlay" hidden>
+    <div class="overlay-karte">
+      <h3 class="overlay-titel">Wolle filtern</h3>
+
+      <div class="filter-liste">
+        <div class="filter-zeile">
+          <span class="filter-name">Material</span>
+          <div class="filter-auswahl">
+            <button class="filter-auswahl-knopf" type="button" id="materialfilter-oeffnen-knopf" aria-expanded="false">
+              <span class="filter-auswahl-text" id="materialfilter-text">Alle</span>
+              <svg class="filter-auswahl-pfeil" viewBox="0 0 12 8" aria-hidden="true" focusable="false">
+                <path d="M1 1l5 5 5-5" />
+              </svg>
+            </button>
+            <div class="filter-optionen" id="materialfilter-optionen" hidden>
+              <div class="filter-optionen-liste" id="materialfilter-optionen-liste"></div>
+              <div class="knopf-reihe filter-optionen-knopf-reihe">
+                <button class="knopf knopf--gefuellt" type="button" id="materialfilter-fertig">Fertig</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-zeile">
+          <span class="filter-name">Farbe</span>
+          <div class="filter-auswahl">
+            <button class="filter-auswahl-knopf" type="button" id="farbfilter-oeffnen-knopf" aria-expanded="false">
+              <span class="filter-auswahl-text" id="farbfilter-text">Alle</span>
+              <svg class="filter-auswahl-pfeil" viewBox="0 0 12 8" aria-hidden="true" focusable="false">
+                <path d="M1 1l5 5 5-5" />
+              </svg>
+            </button>
+            <div class="filter-optionen" id="farbfilter-optionen" hidden>
+              <div class="filter-optionen-liste" id="farbfilter-optionen-liste"></div>
+              <div class="knopf-reihe filter-optionen-knopf-reihe">
+                <button class="knopf knopf--gefuellt" type="button" id="farbfilter-fertig">Fertig</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-zeile">
+          <span class="filter-name">Gewicht</span>
+          <input class="feld-eingabe filter-zahl-eingabe" type="text" id="gewichtfilter-eingabe" placeholder="z. B. 3-5 oder <5" inputmode="decimal">
+          <p class="filter-zahl-fehler" id="gewichtfilter-fehler" hidden>Ungültige Eingabe — erlaubt sind z. B. 5, 3,5,7, 3-5 oder &lt;5.</p>
+        </div>
+
+        <div class="filter-zeile">
+          <span class="filter-name">Menge</span>
+          <input class="feld-eingabe filter-zahl-eingabe" type="text" id="mengefilter-eingabe" placeholder="z. B. 3-5 oder <5" inputmode="decimal">
+          <p class="filter-zahl-fehler" id="mengefilter-fehler" hidden>Ungültige Eingabe — erlaubt sind z. B. 5, 3,5,7, 3-5 oder &lt;5.</p>
+        </div>
+
+        <div class="filter-zeile">
+          <span class="filter-name">Nadelstärke</span>
+          <input class="feld-eingabe filter-zahl-eingabe" type="text" id="nadelfilter-eingabe" placeholder="z. B. 3-5 oder <5" inputmode="decimal">
+          <p class="filter-zahl-fehler" id="nadelfilter-fehler" hidden>Ungültige Eingabe — erlaubt sind z. B. 5, 3,5,7, 3-5 oder &lt;5.</p>
+        </div>
+      </div>
+
+      <div class="knopf-reihe">
+        <button class="knopf knopf--gefuellt" type="button" id="wollfilter-fertig">Fertig</button>
+        <button class="knopf knopf--umriss" type="button" id="wollfilter-abbrechen">Abbrechen</button>
       </div>
     </div>
   </div>

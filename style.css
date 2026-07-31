@@ -460,6 +460,209 @@ h1, h2, h3,
   stroke-linecap: round;
 }
 
+/* Hält Filter- und Plus-Knopf im Wollschrank-Kopf nebeneinander (Schritt G2). */
+.seitenkopf-knoepfe {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Rundes Filter-Symbol, gleiche Bauweise wie der Plus-Knopf, aber als
+   zweitrangige Aktion mit Umriss statt Füllfarbe (Schritt G2). Mindestens
+   44px Kantenlänge laut Touch-Ziel-Vorgabe aus Phase E3. */
+.filter-knopf {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #5C4B7D;
+  border-radius: 999px;
+  background: transparent;
+  color: #5C4B7D;
+  cursor: pointer;
+  transition: background 160ms, transform 120ms;
+}
+
+.filter-knopf:hover {
+  background: rgba(92, 75, 125, 0.08);
+}
+
+.filter-knopf:active {
+  transform: scale(0.97);
+}
+
+.filter-knopf svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Wollfilter-Pop-up (Schritt G2): die fünf Kategorien linksbündig
+   untereinander. Ab G3/G4 kommt rechts je Zeile das Auswahlfeld dazu —
+   deshalb schon jetzt als Zeile mit Platz nach rechts angelegt. */
+.filter-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 22px 0 4px;
+}
+
+.filter-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.filter-name {
+  font-size: 17px;
+  font-weight: 600;
+  color: #2E2541;
+}
+
+/* Rechtes Auswahlfeld je Kategorie (Schritt G3: Material/Farbe). Eigener
+   Positionierungs-Rahmen, damit die Options-Liste direkt darunter andocken
+   kann, ohne den Rest des Pop-ups zu verschieben. */
+.filter-auswahl {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.filter-auswahl-knopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 180px;
+  min-height: 44px;
+  padding: 0 14px;
+  background: #FAF6EF;
+  border: 1px solid #DCD3C2;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 15px;
+  color: #6B5D4A;
+  cursor: pointer;
+  transition: border-color 160ms;
+}
+
+.filter-auswahl-knopf:hover {
+  border-color: #B6A480;
+}
+
+.filter-auswahl-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Sobald etwas ausgewählt ist, tritt der Text farblich stärker hervor statt
+   im schwachen Platzhalter-Ton "Alle" zu bleiben. */
+.filter-auswahl-text--aktiv {
+  color: #2E2541;
+  font-weight: 600;
+}
+
+.filter-auswahl-pfeil {
+  flex-shrink: 0;
+  width: 12px;
+  height: 8px;
+  fill: none;
+  stroke: #6B5D4A;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 160ms;
+}
+
+.filter-auswahl-knopf[aria-expanded="true"] .filter-auswahl-pfeil {
+  transform: rotate(180deg);
+}
+
+/* Die Options-Liste selbst: schwebt über dem Pop-up, eigener Rahmen +
+   Schatten sorgen für Abgrenzung, obwohl die Flächenfarbe dieselbe wie die
+   Pop-up-Karte ist (Konsistenz mit dem restlichen, kontrastarmen Look). */
+.filter-optionen {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 260px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 14px;
+  background: #FAF6EF;
+  border: 1px solid #DCD3C2;
+  border-radius: 14px;
+  box-shadow: 0 12px 28px rgba(46, 37, 65, 0.2);
+}
+
+.filter-optionen-liste {
+  display: flex;
+  flex-direction: column;
+}
+
+.filter-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  font-size: 15px;
+  color: #2E2541;
+  cursor: pointer;
+}
+
+.filter-option input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: #5C4B7D;
+}
+
+.filter-optionen-knopf-reihe {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #DCD3C2;
+}
+
+/* Zahlenfilter Gewicht/Menge/Nadelstärke (Schritt G4): Eingabefeld direkt in
+   der Pop-up-Zeile. */
+.filter-zahl-eingabe {
+  flex-shrink: 0;
+  width: 180px;
+  min-height: 40px;
+  font-size: 15px;
+}
+
+/* Ungültige Schreibweise (Buchstaben o. ä.): Rand in der Warnfarbe aus
+   design-briefing.md → Farbpalette, dieselbe Farbrolle wie bei Löschen. */
+.filter-zahl-eingabe.feld-ungueltig {
+  border-color: #E0B4B4;
+}
+
+.filter-zahl-eingabe.feld-ungueltig:focus {
+  outline-color: #A32424;
+  border-color: #A32424;
+}
+
+/* Erscheint unter dem Feld, sobald die Eingabe zu keiner der vier
+   Schreibweisen passt — durch flex-wrap auf .filter-zeile rutscht sie in eine
+   eigene, volle Zeile statt den Feldnamen zu verdrängen. */
+.filter-zahl-fehler {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+  color: #A32424;
+}
+
 /* --- Formular (Schritt B3) --- */
 
 .formular {
