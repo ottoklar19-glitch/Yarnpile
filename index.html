@@ -546,8 +546,44 @@
       <h3 class="overlay-titel">Wolle filtern</h3>
 
       <div class="filter-liste">
-        <div class="filter-zeile"><span class="filter-name">Material</span></div>
-        <div class="filter-zeile"><span class="filter-name">Farbe</span></div>
+        <div class="filter-zeile">
+          <span class="filter-name">Material</span>
+          <div class="filter-auswahl">
+            <button class="filter-auswahl-knopf" type="button" id="materialfilter-oeffnen-knopf" aria-expanded="false">
+              <span class="filter-auswahl-text" id="materialfilter-text">Alle</span>
+              <svg class="filter-auswahl-pfeil" viewBox="0 0 12 8" aria-hidden="true" focusable="false">
+                <path d="M1 1l5 5 5-5" />
+              </svg>
+            </button>
+            <div class="filter-optionen" id="materialfilter-optionen" hidden>
+              <div class="filter-optionen-liste" id="materialfilter-optionen-liste"></div>
+              <div class="knopf-reihe filter-optionen-knopf-reihe">
+                <button class="knopf knopf--gefuellt" type="button" id="materialfilter-fertig">Fertig</button>
+                <button class="knopf knopf--umriss" type="button" id="materialfilter-abbrechen">Abbrechen</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-zeile">
+          <span class="filter-name">Farbe</span>
+          <div class="filter-auswahl">
+            <button class="filter-auswahl-knopf" type="button" id="farbfilter-oeffnen-knopf" aria-expanded="false">
+              <span class="filter-auswahl-text" id="farbfilter-text">Alle</span>
+              <svg class="filter-auswahl-pfeil" viewBox="0 0 12 8" aria-hidden="true" focusable="false">
+                <path d="M1 1l5 5 5-5" />
+              </svg>
+            </button>
+            <div class="filter-optionen" id="farbfilter-optionen" hidden>
+              <div class="filter-optionen-liste" id="farbfilter-optionen-liste"></div>
+              <div class="knopf-reihe filter-optionen-knopf-reihe">
+                <button class="knopf knopf--gefuellt" type="button" id="farbfilter-fertig">Fertig</button>
+                <button class="knopf knopf--umriss" type="button" id="farbfilter-abbrechen">Abbrechen</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="filter-zeile"><span class="filter-name">Gewicht</span></div>
         <div class="filter-zeile"><span class="filter-name">Menge</span></div>
         <div class="filter-zeile"><span class="filter-name">Nadelstärke</span></div>

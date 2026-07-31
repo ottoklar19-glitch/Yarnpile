@@ -430,6 +430,101 @@ document.getElementById('wollfilter-abbrechen').addEventListener('click', functi
   wollfilterOverlay.hidden = true;
 });
 
+/* --- Material-/Farbfilter: Mehrfachauswahl (Schritt G3) ---
+ * Holt die Optionen aus den vorhandenen Formular-Dropdowns (feld-material/
+ * feld-farbe), statt die Werte hier ein zweites Mal zu pflegen. Jede
+ * Mehrfachauswahl merkt sich ihre zuletzt bestätigte Auswahl getrennt von den
+ * (evtl. noch unbestätigten) Checkbox-Häkchen, damit "Abbrechen" sauber auf
+ * den bestätigten Stand zurücksetzen kann — unabhängig vom großen
+ * Pop-up-Fertig/Abbrechen aus Schritt G2. */
+function optionenAusSelect(selectId) {
+  return Array.from(document.getElementById(selectId).options)
+    .map(function (option) { return option.value; })
+    .filter(function (wert) { return wert !== ''; });
+}
+
+function baueFilterOptionsliste(containerId, optionen) {
+  const container = document.getElementById(containerId);
+  optionen.forEach(function (wert) {
+    const zeile = document.createElement('label');
+    zeile.className = 'filter-option';
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.value = wert;
+
+    zeile.appendChild(checkbox);
+    zeile.appendChild(document.createTextNode(wert));
+    container.appendChild(zeile);
+  });
+}
+
+// Alle offenen Mehrfachauswahl-Listen — beim Öffnen einer wird jede andere
+// zuerst geschlossen, damit sich die schwebenden Listen nicht überlappen.
+const offeneFilterMehrfachauswahlen = [];
+
+function initFilterMehrfachauswahl(praefix) {
+  const knopf = document.getElementById(praefix + '-oeffnen-knopf');
+  const text = document.getElementById(praefix + '-text');
+  const optionenBox = document.getElementById(praefix + '-optionen');
+  const fertigKnopf = document.getElementById(praefix + '-fertig');
+  const abbrechenKnopf = document.getElementById(praefix + '-abbrechen');
+  let bestaetigteAuswahl = [];
+
+  function checkboxen() {
+    return Array.from(optionenBox.querySelectorAll('input[type="checkbox"]'));
+  }
+
+  function checkboxenAufAuswahlSetzen(auswahl) {
+    checkboxen().forEach(function (checkbox) {
+      checkbox.checked = auswahl.indexOf(checkbox.value) !== -1;
+    });
+  }
+
+  function zeigeAuswahlImFeld() {
+    const hatAuswahl = bestaetigteAuswahl.length > 0;
+    text.textContent = hatAuswahl ? bestaetigteAuswahl.join(', ') : 'Alle';
+    text.classList.toggle('filter-auswahl-text--aktiv', hatAuswahl);
+  }
+
+  function schliessen() {
+    optionenBox.hidden = true;
+    knopf.setAttribute('aria-expanded', 'false');
+  }
+
+  knopf.addEventListener('click', function () {
+    offeneFilterMehrfachauswahlen.forEach(function (andere) {
+      if (andere !== schliessen) andere();
+    });
+    checkboxenAufAuswahlSetzen(bestaetigteAuswahl);
+    optionenBox.hidden = false;
+    knopf.setAttribute('aria-expanded', 'true');
+  });
+
+  fertigKnopf.addEventListener('click', function () {
+    bestaetigteAuswahl = checkboxen().filter(function (checkbox) { return checkbox.checked; })
+      .map(function (checkbox) { return checkbox.value; });
+    zeigeAuswahlImFeld();
+    schliessen();
+  });
+
+  abbrechenKnopf.addEventListener('click', function () {
+    checkboxenAufAuswahlSetzen(bestaetigteAuswahl);
+    schliessen();
+  });
+
+  offeneFilterMehrfachauswahlen.push(schliessen);
+
+  return {
+    getAuswahl: function () { return bestaetigteAuswahl.slice(); },
+  };
+}
+
+baueFilterOptionsliste('materialfilter-optionen-liste', optionenAusSelect('feld-material'));
+baueFilterOptionsliste('farbfilter-optionen-liste', optionenAusSelect('feld-farbe'));
+const materialfilterAuswahl = initFilterMehrfachauswahl('materialfilter');
+const farbfilterAuswahl = initFilterMehrfachauswahl('farbfilter');
+
 /* Zahl aus einem Feld holen. Ein leeres Feld wird null, nicht 0 — "nichts
  * angegeben" und "null Knäuel" sind zwei verschiedene Dinge. */
 function zahlOderNull(id) {
