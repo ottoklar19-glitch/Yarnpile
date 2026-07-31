@@ -460,6 +460,72 @@ h1, h2, h3,
   stroke-linecap: round;
 }
 
+/* Hält Filter- und Plus-Knopf im Wollschrank-Kopf nebeneinander (Schritt G2). */
+.seitenkopf-knoepfe {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Rundes Filter-Symbol, gleiche Bauweise wie der Plus-Knopf, aber als
+   zweitrangige Aktion mit Umriss statt Füllfarbe (Schritt G2). Mindestens
+   44px Kantenlänge laut Touch-Ziel-Vorgabe aus Phase E3. */
+.filter-knopf {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #5C4B7D;
+  border-radius: 999px;
+  background: transparent;
+  color: #5C4B7D;
+  cursor: pointer;
+  transition: background 160ms, transform 120ms;
+}
+
+.filter-knopf:hover {
+  background: rgba(92, 75, 125, 0.08);
+}
+
+.filter-knopf:active {
+  transform: scale(0.97);
+}
+
+.filter-knopf svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+/* Wollfilter-Pop-up (Schritt G2): die fünf Kategorien linksbündig
+   untereinander. Ab G3/G4 kommt rechts je Zeile das Auswahlfeld dazu —
+   deshalb schon jetzt als Zeile mit Platz nach rechts angelegt. */
+.filter-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 22px 0 4px;
+}
+
+.filter-zeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.filter-name {
+  font-size: 17px;
+  font-weight: 600;
+  color: #2E2541;
+}
+
 /* --- Formular (Schritt B3) --- */
 
 .formular {

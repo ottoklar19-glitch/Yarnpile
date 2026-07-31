@@ -203,12 +203,21 @@
         <h2 class="seitentitel">Wollschrank</h2>
       </div>
 
-      <!-- Legt später eine neue Wolle an (Schritt B3), tut jetzt noch nichts. -->
-      <button class="plus-knopf" type="button" aria-label="Neue Wolle hinzufügen">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M12 5 v14 M5 12 h14" />
-        </svg>
-      </button>
+      <div class="seitenkopf-knoepfe">
+        <!-- Öffnet das Filter-Pop-up (Schritt G2), noch ohne Filterfunktion. -->
+        <button class="filter-knopf" type="button" aria-label="Wolle filtern" id="wollfilter-oeffnen-knopf">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M4 6h16 M7 12h10 M10 18h4" />
+          </svg>
+        </button>
+
+        <!-- Legt später eine neue Wolle an (Schritt B3), tut jetzt noch nichts. -->
+        <button class="plus-knopf" type="button" aria-label="Neue Wolle hinzufügen">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 5 v14 M5 12 h14" />
+          </svg>
+        </button>
+      </div>
     </div>
 
     <!-- Leerer Zustand: erscheint, solange keine Wolle gespeichert ist. -->
@@ -524,6 +533,29 @@
       <div class="knopf-reihe">
         <button class="knopf knopf--warnung" type="button" id="wolle-detail-loeschen"><svg class="knopf-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 7h14 M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2 M7 7l1 13a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2l1-13 M10 11v6 M14 11v6" /></svg>Löschen</button>
         <button class="knopf knopf--umriss" type="button" id="wolle-detail-schliessen">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wollfilter-Pop-up (Schritt G2). Grundgerüst mit den fünf Kategorien,
+       noch ohne Auswahlfunktion dahinter (folgt in G3/G4). Fertig/Abbrechen
+       schließen das Pop-up nur; erst mit der Filterlogik aus G5 wertet
+       "Fertig" die Auswahl auch aus. -->
+  <div class="overlay" id="wollfilter-overlay" hidden>
+    <div class="overlay-karte">
+      <h3 class="overlay-titel">Wolle filtern</h3>
+
+      <div class="filter-liste">
+        <div class="filter-zeile"><span class="filter-name">Material</span></div>
+        <div class="filter-zeile"><span class="filter-name">Farbe</span></div>
+        <div class="filter-zeile"><span class="filter-name">Gewicht</span></div>
+        <div class="filter-zeile"><span class="filter-name">Menge</span></div>
+        <div class="filter-zeile"><span class="filter-name">Nadelstärke</span></div>
+      </div>
+
+      <div class="knopf-reihe">
+        <button class="knopf knopf--gefuellt" type="button" id="wollfilter-fertig">Fertig</button>
+        <button class="knopf knopf--umriss" type="button" id="wollfilter-abbrechen">Abbrechen</button>
       </div>
     </div>
   </div>

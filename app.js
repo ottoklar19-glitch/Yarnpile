@@ -412,6 +412,24 @@ document.getElementById('formular-abbrechen').addEventListener('click', function
   zeigeAnsicht('wollschrank');
 });
 
+/* --- Wollfilter-Pop-up (Schritt G2) ---
+ * Grundgerüst: öffnet/schließt nur das Pop-up mit den fünf Kategorienamen.
+ * Die eigentliche Auswahl je Kategorie (G3/G4) und das Anwenden des Filters
+ * auf die Kartenliste (G5) folgen erst in den nächsten Schritten. */
+const wollfilterOverlay = document.getElementById('wollfilter-overlay');
+
+document.getElementById('wollfilter-oeffnen-knopf').addEventListener('click', function () {
+  wollfilterOverlay.hidden = false;
+});
+
+document.getElementById('wollfilter-fertig').addEventListener('click', function () {
+  wollfilterOverlay.hidden = true;
+});
+
+document.getElementById('wollfilter-abbrechen').addEventListener('click', function () {
+  wollfilterOverlay.hidden = true;
+});
+
 /* Zahl aus einem Feld holen. Ein leeres Feld wird null, nicht 0 — "nichts
  * angegeben" und "null Knäuel" sind zwei verschiedene Dinge. */
 function zahlOderNull(id) {
