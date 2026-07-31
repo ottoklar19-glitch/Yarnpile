@@ -578,62 +578,25 @@ function parseZahlfilter(text) {
   return einzelwert !== null ? { typ: 'einzelwert', wert: einzelwert } : null;
 }
 
-// Dieselbe Grundstruktur wie initFilterMehrfachauswahl (öffnen/Fertig/
-// Absprung-Schnappschuss für das Pop-up-Abbrechen), aber mit einem freien
-// Textfeld statt Checkboxen. Ob der eingegebene Text zu einer der vier
-// Schreibweisen passt, entscheidet erst getFilter() bei Bedarf (G5) —
-// "Fertig" übernimmt hier bewusst auch nicht erkennbaren Text unverändert,
-// eine Fehlermeldung ist für diesen Schritt nicht vorgesehen.
+// Das Eingabefeld sitzt direkt in der Pop-up-Zeile (kein Klick-zum-Öffnen-
+// Panel wie bei Material/Farbe) — es gibt hier also nichts zu öffnen/
+// schließen. Einzige Aufgabe: für das Pop-up-Abbrechen den Text-Stand beim
+// Öffnen des großen Pop-ups merken und bei Bedarf wiederherstellen. Ob der
+// eingegebene Text zu einer der vier Schreibweisen passt, entscheidet erst
+// getFilter() bei Bedarf (G5).
 function initZahlfilter(praefix) {
-  const knopf = document.getElementById(praefix + '-oeffnen-knopf');
-  const text = document.getElementById(praefix + '-text');
-  const optionenBox = document.getElementById(praefix + '-optionen');
   const eingabe = document.getElementById(praefix + '-eingabe');
-  const fertigKnopf = document.getElementById(praefix + '-fertig');
-  let bestaetigterText = '';
   let standVorPopupOeffnen = '';
 
-  function zeigeAuswahlImFeld() {
-    const hatAuswahl = bestaetigterText !== '';
-    text.textContent = hatAuswahl ? bestaetigterText : 'Alle';
-    text.classList.toggle('filter-auswahl-text--aktiv', hatAuswahl);
-  }
-
-  function schliessen() {
-    optionenBox.hidden = true;
-    knopf.setAttribute('aria-expanded', 'false');
-  }
-
-  knopf.addEventListener('click', function () {
-    offeneFilterMehrfachauswahlen.forEach(function (andere) {
-      if (andere !== schliessen) andere();
-    });
-    // Wie bei Material/Farbe: beim Öffnen auf den zuletzt bestätigten Stand
-    // zurücksetzen, damit auch dieses Feld ohne eigenes Abbrechen auskommt.
-    eingabe.value = bestaetigterText;
-    optionenBox.hidden = false;
-    knopf.setAttribute('aria-expanded', 'true');
-  });
-
-  fertigKnopf.addEventListener('click', function () {
-    bestaetigterText = eingabe.value.trim();
-    zeigeAuswahlImFeld();
-    schliessen();
-  });
-
-  offeneFilterMehrfachauswahlen.push(schliessen);
-
   return {
-    getFilter: function () { return parseZahlfilter(bestaetigterText); },
+    getFilter: function () { return parseZahlfilter(eingabe.value); },
 
     merkeStandVorOeffnen: function () {
-      standVorPopupOeffnen = bestaetigterText;
+      standVorPopupOeffnen = eingabe.value;
     },
 
     zuruecksetzenAufStandVorOeffnen: function () {
-      bestaetigterText = standVorPopupOeffnen;
-      zeigeAuswahlImFeld();
-      eingabe.value = bestaetigterText;
+      eingabe.value = standVorPopupOeffnen;
     },
   };
 }
