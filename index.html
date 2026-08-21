@@ -796,6 +796,22 @@
     </div>
   </div>
 
+  <!-- Warnung beim Verlassen einer ungespeicherten Raster-Leinwand (Tier 2,
+       Punkt 3 aus code-review-2026-07-30.md). Klick auf den abgedunkelten
+       Hintergrund schließt den Dialog wie bei allen anderen Overlays — das
+       ist hier zugleich das einzige "bleib auf der Leinwand"/Abbrechen,
+       bewusst ohne eigenen dritten Knopf (siehe app.js → Leinwand verlassen). -->
+  <div class="overlay" id="leinwand-verlassen-overlay" hidden>
+    <div class="overlay-karte">
+      <h3 class="overlay-titel">Noch nicht gespeichert</h3>
+      <p class="overlay-text">Verlässt du die Leinwand jetzt, geht dein Muster verloren. Speichere es vorher in der Projektübersicht, wenn du es behalten willst.</p>
+      <div class="knopf-reihe">
+        <button class="knopf knopf--warnung-gefuellt" type="button" id="leinwand-verlassen-bestaetigen">Verlassen</button>
+        <button class="knopf knopf--gefuellt" type="button" id="leinwand-verlassen-speichern">Speichern</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Bestätigung nach dem Backup-Download (Schritt D4) — Wortlaut laut
        speicherprinzip.md → Dialoge, ergänzt um den Dateinamen. -->
   <div class="overlay" id="backup-download-overlay" hidden>

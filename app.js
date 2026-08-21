@@ -3,7 +3,7 @@
 /* ⬇️ VERSIONSNUMMER — wird bei JEDER Änderung hochgezählt (v0.12 → v0.13 → …).
  *    Damit erkennst du nach dem Neuladen (Strg+F5) sofort, ob du wirklich
  *    den neuen Stand vor dir hast oder noch einen alten aus dem Cache. */
-const VERSION = 'v0.60';
+const VERSION = 'v0.61';
 
 document.getElementById('version').textContent = VERSION;
 
@@ -256,8 +256,8 @@ function zeigeAnsicht(name) {
 document.querySelectorAll('[data-ansicht]').forEach(function (element) {
   element.addEventListener('click', function (ereignis) {
     ereignis.preventDefault();
-    zeigeAnsicht(element.dataset.ansicht);
     schliesseMenue();
+    versucheAnsichtZuWechseln(element.dataset.ansicht);
   });
 });
 
@@ -1121,6 +1121,13 @@ let aktuelleHoehe = 0;
 let aktuelleKaestchenGroesse = KAESTCHEN_GROESSE_BASIS;
 let leinwandZellen = {};
 
+// Seit dem letzten Öffnen/Speichern gezeichnet, radiert oder gefüllt? Steuert
+// die Verlassen-Warnung weiter unten (siehe versucheAnsichtZuWechseln()) —
+// Tier 2, Punkt 3 aus code-review-2026-07-30.md. Wird bei jedem Undo-
+// Schnappschuss auf true gesetzt (sichereUndoSchnappschuss(), Schritt C7) und
+// beim Öffnen/Speichern eines Projekts wieder auf false zurückgesetzt.
+let leinwandHatUngespeicherteAenderungen = false;
+
 function dimensioniereRasterCanvas() {
   rasterCanvas.width = aktuelleBreite * aktuelleKaestchenGroesse;
   rasterCanvas.height = aktuelleHoehe * aktuelleKaestchenGroesse;
@@ -1314,6 +1321,7 @@ function sichereUndoSchnappschuss() {
     undoStapel.shift(); // ältesten Schnappschuss verwerfen, wenn die Grenze überschritten wird
   }
   aktualisiereRueckgaengigKnopf();
+  leinwandHatUngespeicherteAenderungen = true;
 }
 
 rueckgaengigKnopf.addEventListener('click', function () {
@@ -1321,6 +1329,7 @@ rueckgaengigKnopf.addEventListener('click', function () {
   leinwandZellen = undoStapel.pop();
   zeichneRasterInhalt();
   aktualisiereRueckgaengigKnopf();
+  leinwandHatUngespeicherteAenderungen = true;
 });
 
 function oeffneLeinwandEditor(breite, hoehe, titel) {
@@ -1332,6 +1341,7 @@ function oeffneLeinwandEditor(breite, hoehe, titel) {
   leinwandZellen = {};
   undoStapel = [];
   aktualisiereRueckgaengigKnopf();
+  leinwandHatUngespeicherteAenderungen = false;
 
   // Eine id pro geöffneter Leinwand — Speichern schreibt darüber immer
   // denselben Projekt-Eintrag fort, statt bei jedem Klick ein neues Projekt
@@ -1401,11 +1411,68 @@ function speichereAktuellesProjekt() {
     return;
   }
 
+  leinwandHatUngespeicherteAenderungen = false;
   zeigeAnsicht('projekte');
 }
 
 document.getElementById('speichern-knopf').addEventListener('click', function () {
   speichereAktuellesProjekt();
+});
+
+/* --- Leinwand verlassen (Tier 2, Punkt 3 aus code-review-2026-07-30.md) ---
+ * Die einzige Stelle, an der eine Ansicht gewechselt wird (siehe die
+ * data-ansicht-Verdrahtung weiter oben) — prüft vorher, ob dabei eine
+ * ungespeicherte Leinwand verlassen würde, und zeigt in dem Fall die Warnung
+ * statt sofort zu wechseln. "Speichern" im Dialog nutzt dieselbe
+ * speichereAktuellesProjekt() wie der normale Speichern-Knopf und landet
+ * damit automatisch in der Projektübersicht — das ursprüngliche Ziel des
+ * Klicks (z. B. "Wollschrank") spielt dann keine Rolle mehr. */
+const leinwandVerlassenOverlay = document.getElementById('leinwand-verlassen-overlay');
+let naechsteAnsichtNachVerlassen = null;
+
+function versucheAnsichtZuWechseln(ziel) {
+  const leinwandOffen = !document.getElementById('ansicht-leinwand-editor').hidden;
+  if (leinwandOffen && leinwandHatUngespeicherteAenderungen) {
+    naechsteAnsichtNachVerlassen = ziel;
+    leinwandVerlassenOverlay.hidden = false;
+    return;
+  }
+  zeigeAnsicht(ziel);
+}
+
+document.getElementById('leinwand-verlassen-bestaetigen').addEventListener('click', function () {
+  leinwandVerlassenOverlay.hidden = true;
+  const ziel = naechsteAnsichtNachVerlassen;
+  naechsteAnsichtNachVerlassen = null;
+  zeigeAnsicht(ziel);
+});
+
+document.getElementById('leinwand-verlassen-speichern').addEventListener('click', function () {
+  leinwandVerlassenOverlay.hidden = true;
+  naechsteAnsichtNachVerlassen = null;
+  speichereAktuellesProjekt();
+});
+
+// Klick auf den abgedunkelten Hintergrund schließt den Dialog, ohne die
+// Leinwand zu verlassen — wie bei allen anderen Overlays, hier zugleich das
+// einzige "doch bleiben" (siehe Hinweis im HTML-Kommentar).
+leinwandVerlassenOverlay.addEventListener('click', function (ereignis) {
+  if (ereignis.target === leinwandVerlassenOverlay) {
+    leinwandVerlassenOverlay.hidden = true;
+    naechsteAnsichtNachVerlassen = null;
+  }
+});
+
+// Zusätzliches Sicherheitsnetz fürs Schließen des Browser-Tabs/Fensters — das
+// native Overlay hier lässt sich nicht anpassen (Browser zeigen dafür immer
+// ihren eigenen, nicht individualisierbaren Text), daher nur als Rückfallebene
+// zusätzlich zum eigentlichen Dialog oben, der die App-interne Navigation abdeckt.
+window.addEventListener('beforeunload', function (ereignis) {
+  const leinwandOffen = !document.getElementById('ansicht-leinwand-editor').hidden;
+  if (leinwandOffen && leinwandHatUngespeicherteAenderungen) {
+    ereignis.preventDefault();
+    ereignis.returnValue = '';
+  }
 });
 
 /* --- Projektübersicht (Schritt D1 + D2 + D3) ---
