@@ -3,7 +3,7 @@
 /* ⬇️ VERSIONSNUMMER — wird bei JEDER Änderung hochgezählt (v0.12 → v0.13 → …).
  *    Damit erkennst du nach dem Neuladen (Strg+F5) sofort, ob du wirklich
  *    den neuen Stand vor dir hast oder noch einen alten aus dem Cache. */
-const VERSION = 'v0.57';
+const VERSION = 'v0.60';
 
 document.getElementById('version').textContent = VERSION;
 
@@ -54,7 +54,7 @@ function zeichneWollschrank() {
   wollschrankListe.hidden = sichtbareWollen.length === 0;
 
   if (sichtbareWollen.length !== 0) {
-    zeichneWollListe(sichtbareWollen);
+    zeichneWollListe(sortiereWollListe(sichtbareWollen));
   }
 }
 
@@ -695,6 +695,7 @@ function baueAktivenFilter() {
 // Filter auf den gemerkten Stand zurücksetzen, ohne die Liste anzufassen.
 document.getElementById('wollfilter-oeffnen-knopf').addEventListener('click', function () {
   schliesseAlleFilterOptionslisten();
+  schliesseWollsortierungPanel();
   alleFilterAuswahlen.forEach(function (filter) { filter.merkeStandVorOeffnen(); });
   wollfilterOverlay.hidden = false;
 });
@@ -720,6 +721,144 @@ document.getElementById('wollfilter-abbrechen').addEventListener('click', functi
   alleFilterAuswahlen.forEach(function (filter) { filter.zuruecksetzenAufStandVorOeffnen(); });
   wollfilterOverlay.hidden = true;
 });
+
+/* --- Wollsortierung (Schritt G6) ---
+ * Eigenständiges Werkzeug neben dem Wollfilter (siehe wollschrank.md →
+ * Sortierung) — ändert nur die Reihenfolge der (ggf. bereits gefilterten)
+ * Kartenliste, blendet nichts aus. Anders als der Filter gibt es kein
+ * Fertig/Abbrechen: jede Änderung im Panel wirkt sich sofort aus.
+ *
+ * Datum ist immer aktiv und nicht abschaltbar, nur die Richtung ist wählbar.
+ * Höchstens eines der drei Zahlenfelder (zusatzfeld) darf zusätzlich aktiv
+ * sein — ist eines aktiv, sortiert es primär, Datum entscheidet dann nur noch
+ * bei Gleichstand (z. B. zwei Wollen mit derselben Menge). */
+let aktiveWollSortierung = {
+  datumRichtung: 'absteigend', // Grundeinstellung: neueste Wolle zuerst
+  zusatzfeld: null,            // 'menge' | 'gewicht' | 'nadel' | null
+  zusatzRichtung: 'aufsteigend',
+};
+
+const SORTIER_ZUSATZFELD_ZU_WOLLFELD = { menge: 'amount', gewicht: 'weight', nadel: 'needle' };
+
+function sortiereWollListe(wollen) {
+  const { datumRichtung, zusatzfeld, zusatzRichtung } = aktiveWollSortierung;
+  const datumVorzeichen = datumRichtung === 'absteigend' ? -1 : 1;
+  const zusatzVorzeichen = zusatzRichtung === 'aufsteigend' ? 1 : -1;
+  const wollfeld = zusatzfeld ? SORTIER_ZUSATZFELD_ZU_WOLLFELD[zusatzfeld] : null;
+
+  return wollen.slice().sort(function (a, b) {
+    if (wollfeld) {
+      const diff = (a[wollfeld] - b[wollfeld]) * zusatzVorzeichen;
+      if (diff !== 0) return diff;
+    }
+    return a.updatedAt.localeCompare(b.updatedAt) * datumVorzeichen;
+  });
+}
+
+const wollsortierungKnopf = document.getElementById('wollsortierung-oeffnen-knopf');
+const wollsortierungPanel = document.getElementById('wollsortierung-panel');
+
+function schliesseWollsortierungPanel() {
+  wollsortierungPanel.hidden = true;
+  wollsortierungKnopf.setAttribute('aria-expanded', 'false');
+}
+
+wollsortierungKnopf.addEventListener('click', function () {
+  const warOffen = !wollsortierungPanel.hidden;
+  schliesseAlleFilterOptionslisten();
+  schliesseWollsortierungPanel();
+  if (!warOffen) {
+    wollsortierungPanel.hidden = false;
+    wollsortierungKnopf.setAttribute('aria-expanded', 'true');
+  }
+});
+
+// Schließt das Panel bei Klick irgendwo außerhalb — es gibt hier bewusst kein
+// eigenes Abbrechen, jede Änderung ist ja schon sofort übernommen.
+document.addEventListener('click', function (ereignis) {
+  if (wollsortierungPanel.hidden) return;
+  if (wollsortierungPanel.contains(ereignis.target) || ereignis.target === wollsortierungKnopf) return;
+  schliesseWollsortierungPanel();
+});
+
+/* Ein Richtung-Knopf pro Sortierfeld: zeigt Pfeil + Text, schaltet beim Klick
+ * zwischen den beiden Richtungen um. Gibt die zeichne()-Funktion zurück, damit
+ * sie sich bei den drei Zusatzfeldern auch von außen (Aktivieren/Deaktivieren
+ * über den Schalter) neu zeichnen lässt. */
+function initSortierRichtungKnopf(knopfId, textId, texte, holeRichtung, setzeRichtung) {
+  const knopf = document.getElementById(knopfId);
+  const text = document.getElementById(textId);
+
+  function zeichne() {
+    const richtung = holeRichtung();
+    knopf.dataset.richtung = richtung;
+    text.textContent = texte[richtung];
+  }
+
+  knopf.addEventListener('click', function () {
+    const naechsteRichtung = holeRichtung() === 'aufsteigend' ? 'absteigend' : 'aufsteigend';
+    setzeRichtung(naechsteRichtung);
+    zeichne();
+    zeichneWollschrank();
+  });
+
+  zeichne();
+  return zeichne;
+}
+
+initSortierRichtungKnopf(
+  'sortierung-datum-richtung-knopf', 'sortierung-datum-richtung-text',
+  { absteigend: 'Neueste zuerst', aufsteigend: 'Älteste zuerst' },
+  function () { return aktiveWollSortierung.datumRichtung; },
+  function (richtung) { aktiveWollSortierung.datumRichtung = richtung; }
+);
+
+const ZUSATZ_RICHTUNG_TEXTE = { aufsteigend: 'Aufsteigend', absteigend: 'Absteigend' };
+
+// Höchstens eines von Menge/Gewicht/Nadelstärke darf aktiv sein — jeder
+// initSortierZusatzfeld()-Aufruf meldet sich hier an, damit sich die drei
+// Schalter beim Aktivieren gegenseitig ausgrauen können (siehe
+// wollschrank.md → Sortierung).
+const zusatzfeldSchalter = [];
+
+function aktualisiereZusatzfeldSchalter() {
+  const aktivesFeld = aktiveWollSortierung.zusatzfeld;
+  zusatzfeldSchalter.forEach(function (eintrag) {
+    const istAktiv = eintrag.feld === aktivesFeld;
+    eintrag.schalter.checked = istAktiv;
+    eintrag.schalter.disabled = aktivesFeld !== null && !istAktiv;
+    eintrag.richtungKnopf.disabled = !istAktiv;
+    eintrag.zeichneRichtung();
+  });
+}
+
+function initSortierZusatzfeld(feld, schalterId, richtungKnopfId, richtungTextId) {
+  const schalter = document.getElementById(schalterId);
+  const richtungKnopf = document.getElementById(richtungKnopfId);
+
+  const zeichneRichtung = initSortierRichtungKnopf(
+    richtungKnopfId, richtungTextId, ZUSATZ_RICHTUNG_TEXTE,
+    function () { return aktiveWollSortierung.zusatzfeld === feld ? aktiveWollSortierung.zusatzRichtung : 'aufsteigend'; },
+    function (richtung) { aktiveWollSortierung.zusatzRichtung = richtung; }
+  );
+
+  schalter.addEventListener('change', function () {
+    aktiveWollSortierung.zusatzfeld = schalter.checked ? feld : null;
+    aktiveWollSortierung.zusatzRichtung = 'aufsteigend';
+    aktualisiereZusatzfeldSchalter();
+    zeichneWollschrank();
+  });
+
+  zusatzfeldSchalter.push({ feld: feld, schalter: schalter, richtungKnopf: richtungKnopf, zeichneRichtung: zeichneRichtung });
+}
+
+initSortierZusatzfeld('menge', 'sortierung-menge-schalter', 'sortierung-menge-richtung-knopf', 'sortierung-menge-richtung-text');
+initSortierZusatzfeld('gewicht', 'sortierung-gewicht-schalter', 'sortierung-gewicht-richtung-knopf', 'sortierung-gewicht-richtung-text');
+initSortierZusatzfeld('nadel', 'sortierung-nadel-schalter', 'sortierung-nadel-richtung-knopf', 'sortierung-nadel-richtung-text');
+
+// Initiale Anzeige: alle drei Richtung-Knöpfe starten deaktiviert, solange
+// kein Zusatzfeld aktiv ist (Grundeinstellung laut wollschrank.md).
+aktualisiereZusatzfeldSchalter();
 
 /* Zahl aus einem Feld holen. Ein leeres Feld wird null, nicht 0 — "nichts
  * angegeben" und "null Knäuel" sind zwei verschiedene Dinge. Komma wird vor

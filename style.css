@@ -523,6 +523,8 @@ h1, h2, h3,
 }
 
 .filter-name {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 17px;
   font-weight: 600;
   color: #2E2541;
@@ -530,10 +532,15 @@ h1, h2, h3,
 
 /* Rechtes Auswahlfeld je Kategorie (Schritt G3: Material/Farbe). Eigener
    Positionierungs-Rahmen, damit die Options-Liste direkt darunter andocken
-   kann, ohne den Rest des Pop-ups zu verschieben. */
+   kann, ohne den Rest des Pop-ups zu verschieben.
+   Schrumpft ab jetzt mit (statt umzubrechen), wenn auf schmalen Handys nicht
+   genug Platz neben dem Kategorienamen ist — siehe .filter-auswahl-knopf
+   (width: 100% statt fest 180px) und .filter-auswahl-text (Ellipsis). */
 .filter-auswahl {
   position: relative;
-  flex-shrink: 0;
+  flex: 1 1 0;
+  min-width: 90px;
+  max-width: 180px;
 }
 
 .filter-auswahl-knopf {
@@ -541,7 +548,7 @@ h1, h2, h3,
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  width: 180px;
+  width: 100%;
   min-height: 44px;
   padding: 0 14px;
   background: #FAF6EF;
@@ -634,10 +641,12 @@ h1, h2, h3,
 }
 
 /* Zahlenfilter Gewicht/Menge/Nadelstärke (Schritt G4): Eingabefeld direkt in
-   der Pop-up-Zeile. */
+   der Pop-up-Zeile. Schrumpft mit (statt umzubrechen) auf schmalen Handys,
+   analog zu .filter-auswahl oben. */
 .filter-zahl-eingabe {
-  flex-shrink: 0;
-  width: 180px;
+  flex: 1 1 0;
+  min-width: 70px;
+  max-width: 180px;
   min-height: 40px;
   font-size: 15px;
 }
@@ -661,6 +670,146 @@ h1, h2, h3,
   margin: 0;
   font-size: 13px;
   color: #A32424;
+}
+
+/* --- Wollsortierung (Schritt G6) ---
+   Eigenständiges Werkzeug neben dem Wollfilter, ohne eigenen Fertig/
+   Abbrechen-Knopf (jede Änderung wirkt sofort) — deshalb kein Vollbild-
+   Overlay wie beim Filter, sondern ein schwebendes Panel direkt unter dem
+   Sortier-Knopf, analog zu .filter-optionen. */
+.sortier-wrapper {
+  position: relative;
+}
+
+.sortier-panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  background: #FAF6EF;
+  border: 1px solid #DCD3C2;
+  border-radius: 14px;
+  box-shadow: 0 12px 28px rgba(46, 37, 65, 0.2);
+}
+
+.sortier-zeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sortier-zeile-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+/* An/Aus-Schalter für Menge/Gewicht/Nadelstärke — höchstens einer gleichzeitig
+   aktiv (siehe app.js → aktualisiereZusatzfeldSchalter), die anderen beiden
+   werden dann per :disabled ausgegraut statt versteckt. */
+.sortier-schalter {
+  position: relative;
+  flex-shrink: 0;
+  display: inline-block;
+  width: 40px;
+  height: 24px;
+}
+
+.sortier-schalter input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sortier-schalter-schiene {
+  position: absolute;
+  inset: 0;
+  background: #DCD3C2;
+  border-radius: 999px;
+  transition: background 160ms;
+}
+
+.sortier-schalter-schiene::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  background: #FAF6EF;
+  border-radius: 50%;
+  transition: transform 160ms;
+}
+
+.sortier-schalter input:checked + .sortier-schalter-schiene {
+  background: #5C4B7D;
+}
+
+.sortier-schalter input:checked + .sortier-schalter-schiene::before {
+  transform: translateX(16px);
+}
+
+.sortier-schalter input:disabled {
+  cursor: not-allowed;
+}
+
+.sortier-schalter input:disabled + .sortier-schalter-schiene {
+  opacity: 0.5;
+}
+
+/* Richtung-Knopf: zeigt Pfeil + Text, schaltet beim Klick zwischen den beiden
+   Richtungen um (Datum: neueste/älteste zuerst; Menge/Gewicht/Nadelstärke:
+   auf-/absteigend). Bei den drei Zusatzfeldern nur bedienbar, solange ihr
+   Schalter aktiv ist (siehe [disabled] unten). */
+.sortier-richtung-knopf {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: #EDE4D3;
+  border: 1px solid #DCD3C2;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 13px;
+  color: #6B5D4A;
+  cursor: pointer;
+  transition: border-color 160ms, opacity 160ms;
+}
+
+.sortier-richtung-knopf:hover:not(:disabled) {
+  border-color: #B6A480;
+}
+
+.sortier-richtung-knopf:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sortier-richtung-pfeil {
+  width: 10px;
+  height: 7px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 160ms;
+}
+
+/* Pfeil zeigt nach oben bei "aufsteigend" (Grundstellung des SVG), gedreht
+   bei "absteigend" — data-richtung wird in app.js gesetzt. */
+.sortier-richtung-knopf[data-richtung="absteigend"] .sortier-richtung-pfeil {
+  transform: rotate(180deg);
 }
 
 /* --- Formular (Schritt B3) --- */
