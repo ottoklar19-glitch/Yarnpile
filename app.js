@@ -3,7 +3,7 @@
 /* ⬇️ VERSIONSNUMMER — wird bei JEDER Änderung hochgezählt (v0.12 → v0.13 → …).
  *    Damit erkennst du nach dem Neuladen (Strg+F5) sofort, ob du wirklich
  *    den neuen Stand vor dir hast oder noch einen alten aus dem Cache. */
-const VERSION = 'v0.61';
+const VERSION = 'v0.67';
 
 document.getElementById('version').textContent = VERSION;
 
@@ -187,11 +187,43 @@ function erzeugeWollKarte(wolle) {
   return karte;
 }
 
+// Verkleinert den Materialnamen einer Wollkarte in 1px-Schritten, solange er
+// (einzeilig, siehe .woll-karte-material → white-space: nowrap) zu nah an den
+// Stift-Button heranreicht oder ihn sogar verdeckt. Reicht selbst die
+// kleinste Schriftgröße nicht, übernimmt das per CSS gesetzte
+// overflow/text-overflow: ellipsis (siehe style.css) den Rest — dafür bekommt
+// der Titel hier ein hartes max-width bis zum Stift-Button, sonst hätte der
+// Browser nichts, wogegen er "…" abschneiden könnte. Braucht echte
+// Layout-Maße (getBoundingClientRect), funktioniert also erst, nachdem die
+// Karte im DOM steckt — siehe Aufruf in zeichneWollListe() weiter unten.
+const WOLL_TITEL_SCHRIFT_BASIS = 22; // Grundgröße aus .woll-karte-material
+const WOLL_TITEL_SCHRIFT_MIN = 15;   // Fließtext-Mindestgröße, design-briefing.md
+const WOLL_TITEL_ABSTAND_ZUM_STIFT = 10;
+
+function passeWollKartenTitelAn(karte) {
+  const titel = karte.querySelector('.woll-karte-material');
+  const stift = karte.querySelector('.stift-knopf');
+  if (!titel || !stift) return;
+
+  // Linke Kante des Titels hängt nicht von seiner Schriftgröße ab (Foto +
+  // Abstand davor sind fest) — deshalb reicht eine einmalige Messung, bevor
+  // überhaupt verkleinert wird.
+  const verfuegbareBreite = stift.getBoundingClientRect().left - titel.getBoundingClientRect().left - WOLL_TITEL_ABSTAND_ZUM_STIFT;
+  titel.style.maxWidth = Math.max(0, verfuegbareBreite) + 'px';
+
+  let groesse = WOLL_TITEL_SCHRIFT_BASIS;
+  while (groesse > WOLL_TITEL_SCHRIFT_MIN && titel.scrollWidth > titel.clientWidth) {
+    groesse -= 1;
+    titel.style.fontSize = groesse + 'px';
+  }
+}
+
 function zeichneWollListe(wollen) {
   wollschrankListe.innerHTML = '';
   wollen.forEach(function (wolle) {
     wollschrankListe.appendChild(erzeugeWollKarte(wolle));
   });
+  wollschrankListe.querySelectorAll('.woll-karte').forEach(passeWollKartenTitelAn);
 }
 
 /* --- Navigation zwischen den Ansichten (Schritt B1) ---
@@ -859,6 +891,58 @@ initSortierZusatzfeld('nadel', 'sortierung-nadel-schalter', 'sortierung-nadel-ri
 // Initiale Anzeige: alle drei Richtung-Knöpfe starten deaktiviert, solange
 // kein Zusatzfeld aktiv ist (Grundeinstellung laut wollschrank.md).
 aktualisiereZusatzfeldSchalter();
+
+/* --- Mobiles Mini-Menü für Filter/Sortieren (Handy-Feinschliff, 21.08.2026) ---
+ * Auf schmalen Handys sahen sich Filter- und Sortier-Symbol direkt
+ * nebeneinander zu ähnlich (beide runde Umriss-Knöpfe, siehe .filter-knopf).
+ * Ab 560px Breite (siehe @media in style.css) ersetzt dieser eine Knopf beide
+ * Symbole. Seine Menüpunkte duplizieren keine eigene Filter-/Sortierlogik,
+ * sondern lösen nur einen echten Klick auf die jetzt unsichtbaren
+ * Original-Knöpfe aus — Filter-Pop-up und Sortier-Panel funktionieren dadurch
+ * unverändert genau wie auf dem Desktop. */
+const werkzeugeKnopf = document.getElementById('werkzeuge-oeffnen-knopf');
+const werkzeugeMenue = document.getElementById('werkzeuge-menue');
+
+function schliesseWerkzeugeMenue() {
+  werkzeugeMenue.hidden = true;
+  werkzeugeKnopf.setAttribute('aria-expanded', 'false');
+}
+
+werkzeugeKnopf.addEventListener('click', function () {
+  const warOffen = !werkzeugeMenue.hidden;
+  schliesseAlleFilterOptionslisten();
+  schliesseWollsortierungPanel();
+  schliesseWerkzeugeMenue();
+  if (!warOffen) {
+    werkzeugeMenue.hidden = false;
+    werkzeugeKnopf.setAttribute('aria-expanded', 'true');
+  }
+});
+
+// Schließt das Mini-Menü bei Klick irgendwo außerhalb — gleiches Muster wie
+// beim Sortier-Panel weiter oben.
+document.addEventListener('click', function (ereignis) {
+  if (werkzeugeMenue.hidden) return;
+  if (werkzeugeMenue.contains(ereignis.target) || ereignis.target === werkzeugeKnopf) return;
+  schliesseWerkzeugeMenue();
+});
+
+document.getElementById('werkzeuge-menue-filtern').addEventListener('click', function (ereignis) {
+  // stopPropagation ist hier kein Stil-Detail, sondern nötig: ohne das würde
+  // dieser Klick nach dem simulierten .click() unten weiter bis zum document
+  // hochblubbern und dort den "Klick außerhalb schließt"-Handler des
+  // Filter-Overlays/Sortier-Panels mit dem falschen ereignis.target erreichen
+  // — das Overlay/Panel ginge dadurch sofort wieder zu.
+  ereignis.stopPropagation();
+  schliesseWerkzeugeMenue();
+  document.getElementById('wollfilter-oeffnen-knopf').click();
+});
+
+document.getElementById('werkzeuge-menue-sortieren').addEventListener('click', function (ereignis) {
+  ereignis.stopPropagation();
+  schliesseWerkzeugeMenue();
+  document.getElementById('wollsortierung-oeffnen-knopf').click();
+});
 
 /* Zahl aus einem Feld holen. Ein leeres Feld wird null, nicht 0 — "nichts
  * angegeben" und "null Knäuel" sind zwei verschiedene Dinge. Komma wird vor
@@ -1538,6 +1622,35 @@ function erzeugeProjektKarte(projekt) {
   return karte;
 }
 
+// Gleiches Vorgehen wie passeWollKartenTitelAn() im Wollschrank-Abschnitt
+// oben: bei langen Projekttiteln reicht die Karte sonst nicht bis zum
+// Stift-Button, ohne dass sich Titel und Symbol überlappen.
+const PROJEKT_TITEL_SCHRIFT_BASIS = 22; // Grundgröße aus .projekt-karte-titel
+const PROJEKT_TITEL_SCHRIFT_MIN = 15;   // Fließtext-Mindestgröße, design-briefing.md
+const PROJEKT_TITEL_ABSTAND_ZUM_STIFT = 10;
+
+function passeProjektKartenTitelAn(karte) {
+  const titel = karte.querySelector('.projekt-karte-titel');
+  const stift = karte.querySelector('.stift-knopf');
+  if (!titel || !stift) return;
+
+  // Linke Kante des Titels hängt nicht von seiner Schriftgröße ab (Vorschau +
+  // Abstand davor sind fest) — deshalb reicht eine einmalige Messung, bevor
+  // überhaupt verkleinert wird. Reicht selbst die kleinste Schrift nicht,
+  // übernimmt das per CSS gesetzte overflow/text-overflow: ellipsis (siehe
+  // style.css) den Rest — der Kartentitel bleibt gekürzt mit "…", der volle
+  // Titel ist weiterhin im Detail-Overlay einsehbar (dort ganz normaler
+  // Umbruch statt Abschneiden, andere CSS-Klasse: .overlay-titel).
+  const verfuegbareBreite = stift.getBoundingClientRect().left - titel.getBoundingClientRect().left - PROJEKT_TITEL_ABSTAND_ZUM_STIFT;
+  titel.style.maxWidth = Math.max(0, verfuegbareBreite) + 'px';
+
+  let groesse = PROJEKT_TITEL_SCHRIFT_BASIS;
+  while (groesse > PROJEKT_TITEL_SCHRIFT_MIN && titel.scrollWidth > titel.clientWidth) {
+    groesse -= 1;
+    titel.style.fontSize = groesse + 'px';
+  }
+}
+
 function zeichneProjekteListe() {
   const projekte = Speicher.ladeProjekte().slice().sort(function (a, b) {
     return b.updatedAt.localeCompare(a.updatedAt);
@@ -1562,6 +1675,8 @@ function zeichneProjekteListe() {
       console.warn('Projekt-Karte konnte nicht erzeugt werden, wird übersprungen:', projekt && projekt.id, fehler);
     }
   });
+
+  projekteListeElement.querySelectorAll('.projekt-karte').forEach(passeProjektKartenTitelAn);
 }
 
 // Öffnet ein gespeichertes Projekt im Editor — im Unterschied zu einer neuen

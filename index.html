@@ -204,8 +204,42 @@
       </div>
 
       <div class="seitenkopf-knoepfe">
-        <!-- Öffnet das Filter-Pop-up (Schritt G2), noch ohne Filterfunktion. -->
-        <button class="filter-knopf" type="button" aria-label="Wolle filtern" id="wollfilter-oeffnen-knopf">
+        <!-- Mobiles Mini-Menü (Handy-Feinschliff, 21.08.2026): Filter- und
+             Sortier-Symbol sahen sich auf schmalen Handys direkt nebeneinander
+             zu ähnlich (beide runde Umriss-Knöpfe, kaum auf Anhieb zu
+             unterscheiden). Ab 560px Breite ersetzt dieser eine Knopf beide
+             Symbole; seine Menüpunkte lösen unten nur einen Klick auf die
+             echten, dann unsichtbaren Knöpfe aus (siehe app.js → Mobiles
+             Mini-Menü), keine doppelte Filter-/Sortierlogik. -->
+        <div class="werkzeuge-wrapper">
+          <button class="filter-knopf werkzeuge-mobil-knopf" type="button" aria-label="Filtern und Sortieren" id="werkzeuge-oeffnen-knopf" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle cx="5" cy="12" r="1.7" />
+              <circle cx="12" cy="12" r="1.7" />
+              <circle cx="19" cy="12" r="1.7" />
+            </svg>
+          </button>
+
+          <div class="werkzeuge-menue" id="werkzeuge-menue" hidden>
+            <button class="werkzeuge-menue-eintrag" type="button" id="werkzeuge-menue-filtern">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+              </svg>
+              Filtern
+            </button>
+            <button class="werkzeuge-menue-eintrag" type="button" id="werkzeuge-menue-sortieren">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M7 5v14M7 19l-3.5-3.5M7 19l3.5-3.5M17 19V5M17 5l-3.5 3.5M17 5l3.5 3.5" />
+              </svg>
+              Sortieren
+            </button>
+          </div>
+        </div>
+
+        <!-- Öffnet das Filter-Pop-up (Schritt G2). Ab 560px Breite ausgeblendet
+             (siehe .werkzeuge-desktop-knopf), stattdessen über das Mini-Menü
+             oben erreichbar. -->
+        <button class="filter-knopf werkzeuge-desktop-knopf" type="button" aria-label="Wolle filtern" id="wollfilter-oeffnen-knopf">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
           </svg>
@@ -216,7 +250,7 @@
              Fertig/Abbrechen — jede Änderung im Pop-up wirkt sofort, siehe
              app.js → Wollsortierung. -->
         <div class="sortier-wrapper">
-          <button class="filter-knopf" type="button" aria-label="Wolle sortieren" id="wollsortierung-oeffnen-knopf" aria-expanded="false">
+          <button class="filter-knopf werkzeuge-desktop-knopf" type="button" aria-label="Wolle sortieren" id="wollsortierung-oeffnen-knopf" aria-expanded="false">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M7 5v14M7 19l-3.5-3.5M7 19l3.5-3.5M17 19V5M17 5l-3.5 3.5M17 5l3.5 3.5" />
             </svg>

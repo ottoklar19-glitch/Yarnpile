@@ -812,6 +812,75 @@ h1, h2, h3,
   transform: rotate(180deg);
 }
 
+/* --- Mobiles Mini-Menü für Filter/Sortieren (Handy-Feinschliff, 21.08.2026) ---
+   Auf dem Desktop unsichtbar (siehe @media unten) — dort bleiben Filter- und
+   Sortier-Knopf wie gehabt einzeln sichtbar. */
+.werkzeuge-wrapper {
+  position: relative;
+  display: none;
+}
+
+.werkzeuge-menue {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 170px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  background: #FAF6EF;
+  border: 1px solid #DCD3C2;
+  border-radius: 14px;
+  box-shadow: 0 12px 28px rgba(46, 37, 65, 0.2);
+}
+
+.werkzeuge-menue-eintrag {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  background: transparent;
+  border: none;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 15px;
+  color: #2E2541;
+  cursor: pointer;
+  transition: background 160ms;
+}
+
+.werkzeuge-menue-eintrag:hover {
+  background: #E8E3F0;
+}
+
+.werkzeuge-menue-eintrag svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Unter 560px (siehe bestehende Handy-Regeln weiter unten in der Datei)
+   tauschen Mini-Menü-Knopf und die beiden echten Knöpfe die Rollen: nur noch
+   der eine Knopf ist sichtbar, die beiden Original-Knöpfe bleiben im DOM
+   (ihre Klick-Handler laufen weiter, siehe app.js), sind aber unsichtbar. */
+@media (max-width: 560px) {
+  .werkzeuge-wrapper {
+    display: block;
+  }
+
+  .werkzeuge-desktop-knopf {
+    display: none;
+  }
+}
+
 /* --- Formular (Schritt B3) --- */
 
 .formular {
@@ -1000,11 +1069,21 @@ select.feld-eingabe {
   min-width: 0;
 }
 
+/* Bei manchen Materialnamen reicht die Karte sonst nicht bis zum Stift-Button
+   oben rechts, ohne dass sich Schrift und Symbol überlappen — deshalb bleibt
+   der Titel einzeilig (nowrap) und wird bei Bedarf per JS verkleinert (siehe
+   passeWollKartenTitelAn() in app.js), statt einfach umzubrechen. Reicht auch
+   die kleinste Schriftgröße nicht, schneidet overflow/text-overflow den Rest
+   sauber mit "…" ab, statt über den Kartenrand hinauszulaufen — die JS-Funktion
+   setzt dafür ein hartes max-width bis zum Stift-Button. */
 .woll-karte-material {
   margin: 0 0 4px;
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .woll-karte-farbe {
@@ -1114,11 +1193,21 @@ select.feld-eingabe {
   min-width: 0;
 }
 
+/* Gleicher Grund wie bei .woll-karte-material: bei langen Projekttiteln sonst
+   Überlappung mit dem Stift-Button oben rechts — einzeilig halten und bei
+   Bedarf per JS verkleinern (siehe passeProjektKartenTitelAn() in app.js).
+   Reicht auch die kleinste Schriftgröße nicht, schneidet overflow/text-overflow
+   den Rest sauber mit "…" ab (hartes max-width kommt ebenfalls aus der
+   JS-Funktion). Der volle Titel bleibt trotzdem einsehbar — im Detail-Overlay
+   (.overlay-titel, eigene, andere Klasse) wird ganz normal umgebrochen. */
 .projekt-karte-titel {
   margin: 0 0 4px;
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .projekt-karte-groesse {
@@ -1192,6 +1281,12 @@ select.feld-eingabe {
   font-weight: 800;
   letter-spacing: -0.02em;
   color: #2E2541;
+  /* Normales Wortumbruch bricht nur zwischen Wörtern — ein einzelnes, extrem
+     langes "Wort" ohne Leerzeichen (z. B. ein durchgetippter Projekttitel wie
+     "kkkk…k") hätte sonst keine Umbruchstelle und würde die Karte in die
+     Breite statt in die Höhe treiben. overflow-wrap erlaubt als Notlösung
+     einen Umbruch mitten im Wort, aber nur wenn es wirklich nicht anders passt. */
+  overflow-wrap: break-word;
 }
 
 .overlay-text {
