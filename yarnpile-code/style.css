@@ -1,0 +1,1799 @@
+/* style.css — Aussehen von Yarnpile.
+   Noch bewusst sparsam: Farben, Schriften und Layout kommen Schritt für Schritt
+   in den späteren Phasen dazu (Phase A für die Startseite, Phase E für den Feinschliff). */
+
+* {
+  box-sizing: border-box;
+}
+
+/* Hintergrundtextur (Schritt E1): kleine Häkchen (V-Stiche), Kachel 44×44px,
+   zwei Häkchen pro Kachel diagonal versetzt (bei 7/9 und 29/31, ~22px Abstand),
+   je Häkchen ca. 8×6px (Pfad M7 9 L11 15 L15 9), Strichstärke 1,5px, runde
+   Enden (Magda, 30.07.2026, nach zwei zu kräftigen Zwischenständen).
+   Strichfarbe #E7DDCA statt der angegebenen #EDE6D8: Die Vorgabe #EDE6D8 auf
+   #FAF6EF war als Farbabstand gedacht, nicht als exakte Farbe — der
+   tatsächliche Seitenhintergrund ist aber #F4EDE1 (dunkler als #FAF6EF).
+   #E7DDCA hat denselben Abstand (R-13/G-16/B-23) zu #F4EDE1 wie #EDE6D8 zu
+   #FAF6EF, wirkt also gleich knapp unter der Wahrnehmungsschwelle. Als
+   Variable, weil sowohl body als auch die sticky Kopfzeile dieselbe Fläche
+   brauchen, sonst gäbe es beim Scrollen eine sichtbare Naht. */
+:root {
+  --haekchen-textur: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M7 9 L11 15 L15 9' fill='none' stroke='%23E7DDCA' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M29 31 L33 37 L37 31' fill='none' stroke='%23E7DDCA' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  /* Seitenhintergrund: #F4EDE1 — genau die Mitte zwischen der hellsten Beige-Stufe
+     (#FAF6EF) und Beige hell (#EDE4D3). Etwas wärmer als das Original, aber noch hell.
+     Noch nicht in der Farbpalette dokumentiert, solange die Farbe zur Probe steht. */
+  background-color: #F4EDE1;
+  background-image: var(--haekchen-textur);
+  color: #2E2541;
+  font-family: 'Familjen Grotesk', system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+/* Überschriften/Display-Elemente in Schibsted Grotesk, siehe design-briefing.md
+   → Typografie. .kachel-titel und .wortmarke sind keine h1/h2/h3-Elemente,
+   zählen aber fachlich zu denselben Display-Rollen. */
+h1, h2, h3,
+.kachel-titel,
+.wortmarke {
+  font-family: 'Schibsted Grotesk', system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* --- Kopfzeile (Schritt A1) ---
+   "sticky" heißt: Die Kopfzeile bleibt beim Scrollen oben kleben. */
+
+.kopfzeile {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  /* Gleiche Farbe wie der Seitenhintergrund, aber ohne die Häkchen-Textur
+     (30.07.2026 auf Wunsch entfernt) — getrennt wird nur durch die Linie unten. */
+  background-color: #F4EDE1;
+  border-bottom: 1px solid #DCD3C2;
+}
+
+.kopfzeile-inhalt {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 12px 48px;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+
+.wortmarke {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #2E2541;
+  text-decoration: none;
+}
+
+/* Das Punktzeichen vor dem Namen */
+/* Logo: freigestelltes Wollknäuel-Motiv (logo.png, aus "Logo Yarnpile.jpg"
+   freigestellt, 30.07.2026) statt des vorherigen einfachen Farbpunkts. */
+.wortmarke-logo {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.menue {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* --- Burger-Menü (Handy-Feinschliff) ---
+   Auf dem Desktop unsichtbar; die Pillen-Reihe bleibt dort wie gehabt.
+   Unter 860px übernimmt der Burger-Knopf die Navigation, siehe Media Query
+   weiter unten in der Datei. */
+.burger-knopf {
+  display: none;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #443761;
+  cursor: pointer;
+}
+
+.burger-knopf svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.menue-hintergrund {
+  position: fixed;
+  inset: 0;
+  /* Niedriger als .menue (z-index 60) — beide liegen jetzt innerhalb derselben
+     Kopfzeile, dadurch ein eindeutiger lokaler Vergleich statt einer
+     Stacking-Context-Uneindeutigkeit gegenüber der ganzen Kopfzeile. */
+  z-index: 50;
+  background: rgba(46, 37, 65, 0.42);
+}
+
+/* "Pille" = voll runder Knopf (Radius 999px, wie in der Design-Vorgabe).
+   min-height 44px, damit man sie am Handy gut mit dem Finger trifft. */
+.pille {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid #DCD3C2;
+  border-radius: 999px;
+  background: transparent;
+  color: #6B5D4A;
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background-color 160ms, color 160ms, border-color 160ms, transform 120ms;
+}
+
+.pille:hover {
+  /* Hell-Lila (#C6B8DC) statt des vorherigen Beige — wie in früheren Versionen.
+     Dunkellila-Rand (#5C4B7D) grenzt die Markierung zusätzlich klar ab. */
+  background: #C6B8DC;
+  border-color: #5C4B7D;
+  color: #443761;
+}
+
+.pille:active {
+  transform: scale(0.97);
+}
+
+.pille--aktiv {
+  background: #E8E3F0;
+  border-color: #C6B8DC;
+  color: #443761;
+  font-weight: 600;
+}
+
+.inhalt {
+  flex: 1;
+  padding: 48px;
+  max-width: 1360px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* --- Ansichten ---
+   Es ist immer nur eine Ansicht sichtbar, die übrigen tragen das Attribut "hidden".
+   Die Regel gilt absichtlich für alles: "hidden" soll immer stärker sein als eine
+   display-Angabe weiter unten in der Datei, sonst wird etwas Verstecktes doch sichtbar. */
+
+[hidden] {
+  display: none !important;
+}
+
+/* --- Startseiten-Inhalt (Schritt A2) --- */
+
+/* "Eyebrow" = kleines Kategorie-Label über der Überschrift, in Großbuchstaben
+   und weit auseinandergezogen (letter-spacing). */
+.eyebrow {
+  margin: 0 0 14px;
+  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.34em;
+  color: #93A283;
+}
+
+.titel {
+  margin: 0 0 20px;
+  /* clamp = "mindestens 36px, am liebsten 7% der Fensterbreite, höchstens 68px".
+     Auf dem Desktop landet die Überschrift damit bei den vorgegebenen 68px,
+     auf dem Handy wird sie automatisch kleiner statt aus dem Bild zu laufen. */
+  font-size: clamp(36px, 7vw, 68px);
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #2E2541;
+}
+
+.einleitung {
+  margin: 0 0 44px;
+  /* 62ch = etwa 62 Zeichen pro Zeile, damit die Zeilen nicht zu lang zum Lesen werden. */
+  max-width: 62ch;
+  font-size: 19px;
+  color: #6B5D4A;
+}
+
+.kacheln {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+}
+
+/* Jede Kachel ist ein Knopf und führt auf ihre Seite — genau wie die Pillen oben. */
+.kachel {
+  display: flex;
+  flex-direction: column;
+  min-height: 280px;
+  padding: 24px;
+  background: #5C4B7D;
+  border: 1px solid #443761;
+  border-radius: 24px;
+  color: #FAF6EF;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition: filter 160ms, transform 120ms;
+}
+
+.kachel:hover {
+  /* leicht abdunkeln laut Design-Vorgabe */
+  filter: brightness(0.94);
+}
+
+.kachel:active {
+  transform: scale(0.97);
+}
+
+/* Mini-Grafik (Schritt E4): Mosaik/Wollregal/gestapelte Balken je Kachel,
+   siehe design-briefing.md → Startseite. Ohne dunklen Rahmen dahinter (30.07.2026
+   entfernt) — die Grafik steht direkt auf der Kachelfläche, linksbündig statt
+   zentriert und etwas größer als vorher. */
+.kachel-grafik {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  height: 116px;
+  margin-bottom: 20px;
+}
+
+/* width:auto statt 100% — sonst würde das SVG die ganze Kachelbreite
+   einnehmen und "justify-content: flex-start" hätte keine Wirkung, weil kein
+   Platz zum Verschieben übrig bliebe. Die Breite ergibt sich stattdessen aus
+   der Höhe und dem viewBox-Seitenverhältnis. */
+.kachel-grafik svg {
+  width: auto;
+  height: 100%;
+}
+
+.kachel-titel {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.kachel-text {
+  display: block;
+  font-size: 17px;
+  color: #C6B8DC;
+}
+
+/* --- Backup-Infobox (Schritt A3) --- */
+
+.infobox {
+  margin-top: 44px;
+  padding: 28px;
+  background: #E8E3F0;
+  border: 1px solid #C6B8DC;
+  border-radius: 24px;
+}
+
+.infobox-titel {
+  margin: 0 0 12px;
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #2E2541;
+}
+
+.infobox-text {
+  margin: 0 0 22px;
+  max-width: 70ch;
+  font-size: 17px;
+  color: #443761;
+}
+
+.knopf-reihe {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Gemeinsame Form beider Knöpfe: voll rund, mindestens 44 px hoch fürs Antippen. */
+.knopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 24px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms, color 160ms, filter 160ms, transform 120ms;
+}
+
+/* Symbol vor dem Text (Schritt E4, z. B. Löschen) — currentColor statt fester
+   Farbe, damit es die Textfarbe des jeweiligen Knopfs übernimmt. */
+.knopf-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.knopf:active {
+  transform: scale(0.97);
+}
+
+.knopf:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Im schmalen Funktionsmenü sollen Knöpfe die ganze Breite nutzen statt nur
+   ihren Text (betrifft "Letzten Schritt zurück" hier, später auch Speichern/
+   Export in C9/C10). */
+.leinwand-menue .knopf {
+  width: 100%;
+}
+
+/* Gefüllt = der wichtigere der beiden Knöpfe */
+.knopf--gefuellt {
+  background: #5C4B7D;
+  color: #FAF6EF;
+}
+
+.knopf--gefuellt:hover {
+  /* leicht abdunkeln laut Design-Vorgabe */
+  filter: brightness(0.94);
+}
+
+/* Umriss = der zurückhaltendere Knopf, nur mit Rand */
+.knopf--umriss {
+  background: transparent;
+  border-color: #5C4B7D;
+  color: #443761;
+}
+
+.knopf--umriss:hover {
+  background: #C6B8DC;
+}
+
+/* Warnung/Löschen: eigene, kräftigere Rolle statt der allgemeinen Lila-Farbe
+   (siehe farbpalette.md → Warnung/Löschen). "--warnung" ist der zurückhaltende
+   Auslöse-Knopf (z. B. im Detail-Overlay); "--warnung-gefuellt" ist der volle,
+   rote Bestätigen-Knopf in der Sicherheitsabfrage selbst. */
+.knopf--warnung {
+  background: #F7EAEA;
+  color: #A32424;
+  border-color: #E0B4B4;
+}
+
+.knopf--warnung:hover {
+  background: #F2DEDE;
+}
+
+.knopf--warnung-gefuellt {
+  background: #A32424;
+  color: #FAF6EF;
+}
+
+.knopf--warnung-gefuellt:hover {
+  filter: brightness(0.92);
+}
+
+/* --- Seitenkopf der Unterseiten (Schritt B1) --- */
+
+.seitenkopf {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.seitentitel {
+  margin: 0;
+  /* 44px auf dem Desktop, auf schmalen Bildschirmen automatisch kleiner. */
+  font-size: clamp(30px, 5.5vw, 44px);
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #2E2541;
+}
+
+/* Rundes Plus oben rechts, 56px wie in der Vorgabe. */
+.plus-knopf {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 999px;
+  background: #5C4B7D;
+  color: #FAF6EF;
+  cursor: pointer;
+  transition: filter 160ms, transform 120ms;
+}
+
+.plus-knopf:hover {
+  filter: brightness(0.94);
+}
+
+.plus-knopf:active {
+  transform: scale(0.97);
+}
+
+/* Das Symbol nimmt seine Farbe vom Knopf (currentColor) — so lässt sich die
+   Farbe später allein über CSS ändern, ohne das Symbol selbst anzufassen. */
+.plus-knopf svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+/* Hält Filter- und Plus-Knopf im Wollschrank-Kopf nebeneinander (Schritt G2). */
+.seitenkopf-knoepfe {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Rundes Filter-Symbol, gleiche Bauweise wie der Plus-Knopf, aber als
+   zweitrangige Aktion mit Umriss statt Füllfarbe (Schritt G2). Mindestens
+   44px Kantenlänge laut Touch-Ziel-Vorgabe aus Phase E3. */
+.filter-knopf {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #5C4B7D;
+  border-radius: 999px;
+  background: transparent;
+  color: #5C4B7D;
+  cursor: pointer;
+  transition: background 160ms, transform 120ms;
+}
+
+.filter-knopf:hover {
+  background: rgba(92, 75, 125, 0.08);
+}
+
+.filter-knopf:active {
+  transform: scale(0.97);
+}
+
+.filter-knopf svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Wollfilter-Pop-up (Schritt G2): die fünf Kategorien linksbündig
+   untereinander. Ab G3/G4 kommt rechts je Zeile das Auswahlfeld dazu —
+   deshalb schon jetzt als Zeile mit Platz nach rechts angelegt. */
+.filter-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 22px 0 4px;
+}
+
+.filter-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.filter-name {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 600;
+  color: #2E2541;
+}
+
+/* Rechtes Auswahlfeld je Kategorie (Schritt G3: Material/Farbe). Eigener
+   Positionierungs-Rahmen, damit die Options-Liste direkt darunter andocken
+   kann, ohne den Rest des Pop-ups zu verschieben.
+   Schrumpft ab jetzt mit (statt umzubrechen), wenn auf schmalen Handys nicht
+   genug Platz neben dem Kategorienamen ist — siehe .filter-auswahl-knopf
+   (width: 100% statt fest 180px) und .filter-auswahl-text (Ellipsis). */
+.filter-auswahl {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 90px;
+  max-width: 180px;
+}
+
+.filter-auswahl-knopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  background: #FAF6EF;
+  border: 1px solid #DCD3C2;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 15px;
+  color: #6B5D4A;
+  cursor: pointer;
+  transition: border-color 160ms;
+}
+
+.filter-auswahl-knopf:hover {
+  border-color: #B6A480;
+}
+
+.filter-auswahl-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Sobald etwas ausgewählt ist, tritt der Text farblich stärker hervor statt
+   im schwachen Platzhalter-Ton "Alle" zu bleiben. */
+.filter-auswahl-text--aktiv {
+  color: #2E2541;
+  font-weight: 600;
+}
+
+.filter-auswahl-pfeil {
+  flex-shrink: 0;
+  width: 12px;
+  height: 8px;
+  fill: none;
+  stroke: #6B5D4A;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 160ms;
+}
+
+.filter-auswahl-knopf[aria-expanded="true"] .filter-auswahl-pfeil {
+  transform: rotate(180deg);
+}
+
+/* Die Options-Liste selbst: schwebt über dem Pop-up, eigener Rahmen +
+   Schatten sorgen für Abgrenzung, obwohl die Flächenfarbe dieselbe wie die
+   Pop-up-Karte ist (Konsistenz mit dem restlichen, kontrastarmen Look). */
+.filter-optionen {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 260px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 14px;
+  background: #FAF6EF;
+  border: 1px solid #DCD3C2;
+  border-radius: 14px;
+  box-shadow: 0 12px 28px rgba(46, 37, 65, 0.2);
+}
+
+.filter-optionen-liste {
+  display: flex;
+  flex-direction: column;
+}
+
+.filter-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  font-size: 15px;
+  color: #2E2541;
+  cursor: pointer;
+}
+
+.filter-option input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: #5C4B7D;
+}
+
+.filter-optionen-knopf-reihe {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #DCD3C2;
+}
+
+/* Zahlenfilter Gewicht/Menge/Nadelstärke (Schritt G4): Eingabefeld direkt in
+   der Pop-up-Zeile. Schrumpft mit (statt umzubrechen) auf schmalen Handys,
+   analog zu .filter-auswahl oben. */
+.filter-zahl-eingabe {
+  flex: 1 1 0;
+  min-width: 70px;
+  max-width: 180px;
+  min-height: 40px;
+  font-size: 15px;
+}
+
+/* Ungültige Schreibweise (Buchstaben o. ä.): Rand in der Warnfarbe aus
+   design-briefing.md → Farbpalette, dieselbe Farbrolle wie bei Löschen. */
+.filter-zahl-eingabe.feld-ungueltig {
+  border-color: #E0B4B4;
+}
+
+.filter-zahl-eingabe.feld-ungueltig:focus {
+  outline-color: #A32424;
+  border-color: #A32424;
+}
+
+/* Erscheint unter dem Feld, sobald die Eingabe zu keiner der vier
+   Schreibweisen passt — durch flex-wrap auf .filter-zeile rutscht sie in eine
+   eigene, volle Zeile statt den Feldnamen zu verdrängen. */
+.filter-zahl-fehler {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+  color: #A32424;
+}
+
+/* --- Wollsortierung (Schritt G6) ---
+   Eigenständiges Werkzeug neben dem Wollfilter, ohne eigenen Fertig/
+   Abbrechen-Knopf (jede Änderung wirkt sofort) — deshalb kein Vollbild-
+   Overlay wie beim Filter, sondern ein schwebendes Panel direkt unter dem
+   Sortier-Knopf, analog zu .filter-optionen. */
+.sortier-wrapper {
+  position: relative;
+}
+
+.sortier-panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  background: #FAF6EF;
+  border: 1px solid #DCD3C2;
+  border-radius: 14px;
+  box-shadow: 0 12px 28px rgba(46, 37, 65, 0.2);
+}
+
+.sortier-zeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sortier-zeile-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+/* An/Aus-Schalter für Menge/Gewicht/Nadelstärke — höchstens einer gleichzeitig
+   aktiv (siehe app.js → aktualisiereZusatzfeldSchalter), die anderen beiden
+   werden dann per :disabled ausgegraut statt versteckt. */
+.sortier-schalter {
+  position: relative;
+  flex-shrink: 0;
+  display: inline-block;
+  width: 40px;
+  height: 24px;
+}
+
+.sortier-schalter input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sortier-schalter-schiene {
+  position: absolute;
+  inset: 0;
+  background: #DCD3C2;
+  border-radius: 999px;
+  transition: background 160ms;
+}
+
+.sortier-schalter-schiene::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  background: #FAF6EF;
+  border-radius: 50%;
+  transition: transform 160ms;
+}
+
+.sortier-schalter input:checked + .sortier-schalter-schiene {
+  background: #5C4B7D;
+}
+
+.sortier-schalter input:checked + .sortier-schalter-schiene::before {
+  transform: translateX(16px);
+}
+
+.sortier-schalter input:disabled {
+  cursor: not-allowed;
+}
+
+.sortier-schalter input:disabled + .sortier-schalter-schiene {
+  opacity: 0.5;
+}
+
+/* Richtung-Knopf: zeigt Pfeil + Text, schaltet beim Klick zwischen den beiden
+   Richtungen um (Datum: neueste/älteste zuerst; Menge/Gewicht/Nadelstärke:
+   auf-/absteigend). Bei den drei Zusatzfeldern nur bedienbar, solange ihr
+   Schalter aktiv ist (siehe [disabled] unten). */
+.sortier-richtung-knopf {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: #EDE4D3;
+  border: 1px solid #DCD3C2;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 13px;
+  color: #6B5D4A;
+  cursor: pointer;
+  transition: border-color 160ms, opacity 160ms;
+}
+
+.sortier-richtung-knopf:hover:not(:disabled) {
+  border-color: #B6A480;
+}
+
+.sortier-richtung-knopf:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sortier-richtung-pfeil {
+  width: 10px;
+  height: 7px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 160ms;
+}
+
+/* Pfeil zeigt nach oben bei "aufsteigend" (Grundstellung des SVG), gedreht
+   bei "absteigend" — data-richtung wird in app.js gesetzt. */
+.sortier-richtung-knopf[data-richtung="absteigend"] .sortier-richtung-pfeil {
+  transform: rotate(180deg);
+}
+
+/* --- Mobiles Mini-Menü für Filter/Sortieren (Handy-Feinschliff, 21.08.2026) ---
+   Auf dem Desktop unsichtbar (siehe @media unten) — dort bleiben Filter- und
+   Sortier-Knopf wie gehabt einzeln sichtbar. */
+.werkzeuge-wrapper {
+  position: relative;
+  display: none;
+}
+
+.werkzeuge-menue {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 170px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  background: #FAF6EF;
+  border: 1px solid #DCD3C2;
+  border-radius: 14px;
+  box-shadow: 0 12px 28px rgba(46, 37, 65, 0.2);
+}
+
+.werkzeuge-menue-eintrag {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  background: transparent;
+  border: none;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 15px;
+  color: #2E2541;
+  cursor: pointer;
+  transition: background 160ms;
+}
+
+.werkzeuge-menue-eintrag:hover {
+  background: #E8E3F0;
+}
+
+.werkzeuge-menue-eintrag svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Unter 560px (siehe bestehende Handy-Regeln weiter unten in der Datei)
+   tauschen Mini-Menü-Knopf und die beiden echten Knöpfe die Rollen: nur noch
+   der eine Knopf ist sichtbar, die beiden Original-Knöpfe bleiben im DOM
+   (ihre Klick-Handler laufen weiter, siehe app.js), sind aber unsichtbar. */
+@media (max-width: 560px) {
+  .werkzeuge-wrapper {
+    display: block;
+  }
+
+  .werkzeuge-desktop-knopf {
+    display: none;
+  }
+}
+
+/* --- Formular (Schritt B3) --- */
+
+.formular {
+  margin-top: 32px;
+  max-width: 760px;
+  padding: 28px;
+  background: #EDE4D3;
+  border: 1px solid #DCD3C2;
+  border-radius: 20px;
+}
+
+.feld-raster {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+/* Felder, die über die ganze Breite gehen (Foto und Notizen) */
+.feld--breit {
+  grid-column: 1 / -1;
+}
+
+.feld {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.feld-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: #6B5D4A;
+}
+
+/* Der Zusatz in Klammern, z. B. die Einheit */
+.feld-zusatz {
+  font-weight: 400;
+  color: #A79985;
+}
+
+.feld-eingabe {
+  min-height: 44px;
+  padding: 10px 14px;
+  background: #FAF6EF;
+  border: 1px solid #DCD3C2;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 17px;
+  color: #2E2541;
+}
+
+.feld-eingabe:focus {
+  outline: 2px solid #5C4B7D;
+  outline-offset: 1px;
+  border-color: #5C4B7D;
+}
+
+textarea.feld-eingabe {
+  resize: vertical;
+  line-height: 1.45;
+}
+
+/* Der native Pfeil bei Dropdowns sieht je nach Browser anders aus als der Rest
+   der Felder (andere Schrift, Pfeil klebt am äußersten Rand). Deshalb wird der
+   eingebaute Pfeil abgeschaltet und durch einen eigenen ersetzt, der etwas
+   weiter im Feld drin sitzt statt ganz am Rand. */
+select.feld-eingabe {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  padding-right: 44px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236B5D4A' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 18px center;
+  background-size: 12px 8px;
+}
+
+.formular .knopf-reihe {
+  margin-top: 26px;
+}
+
+/* Klickfläche fürs Foto: gestrichelter Rahmen wie bei Upload-Feldern üblich,
+   Symbol + Text, solange kein Bild gewählt ist. */
+.foto-dropzone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 160px;
+  padding: 16px;
+  background: #FAF6EF;
+  border: 2px dashed #DCD3C2;
+  border-radius: 14px;
+  color: #B6A480;
+  font-family: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 160ms, background-color 160ms;
+}
+
+.foto-dropzone:hover {
+  border-color: #B6A480;
+  background: #EDE4D3;
+}
+
+.foto-dropzone:focus-visible {
+  outline: 2px solid #5C4B7D;
+  outline-offset: 2px;
+}
+
+.foto-dropzone-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.foto-dropzone-text {
+  font-size: 15px;
+  font-weight: 600;
+  color: #6B5D4A;
+}
+
+/* Sobald ein Foto gewählt ist, füllt die Vorschau die ganze Fläche;
+   Symbol und Text werden dafür ausgeblendet (Regel weiter unten). */
+.foto-dropzone-vorschau {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.foto-dropzone--gefuellt {
+  border-style: solid;
+  padding: 0;
+}
+
+.foto-dropzone--gefuellt .foto-dropzone-icon,
+.foto-dropzone--gefuellt .foto-dropzone-text {
+  display: none;
+}
+
+/* --- Kartenliste im Wollschrank (Schritt B5) --- */
+
+.wollschrank-liste {
+  margin-top: 32px;
+  display: grid;
+  /* min(400px, 100%) statt fest 400px (Schritt E3): auf schmalen Handys war
+     die Mindestbreite der Spalte breiter als der Bildschirm und erzwang
+     horizontales Scrollen — mit min() schrumpft die Spalte stattdessen auf
+     die volle verfügbare Breite. */
+  grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr));
+  gap: 22px;
+}
+
+.woll-karte {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  background: #5C4B7D;
+  border: 1px solid #443761;
+  border-radius: 20px;
+  color: #FAF6EF;
+}
+
+/* Foto 84×84 mit cremefarbener Kontur. Ohne Foto füllt stattdessen die
+   Wollfarbe die Fläche (siehe farbeAlsHintergrund() in app.js). */
+.woll-karte-foto {
+  flex-shrink: 0;
+  width: 84px;
+  height: 84px;
+  border-radius: 14px;
+  border: 2px solid #FAF6EF;
+  /* feine dunkle Abgrenzung zusätzlich zur hellen Kontur, sonst verschwimmt
+     der helle Rand auf der ebenfalls dunklen Kartenfläche */
+  box-shadow: 0 0 0 1px rgba(46, 37, 65, 0.35);
+  background-size: cover;
+  background-position: center;
+}
+
+.woll-karte-info {
+  min-width: 0;
+}
+
+/* Bei manchen Materialnamen reicht die Karte sonst nicht bis zum Stift-Button
+   oben rechts, ohne dass sich Schrift und Symbol überlappen — deshalb bleibt
+   der Titel einzeilig (nowrap) und wird bei Bedarf per JS verkleinert (siehe
+   passeWollKartenTitelAn() in app.js), statt einfach umzubrechen. Reicht auch
+   die kleinste Schriftgröße nicht, schneidet overflow/text-overflow den Rest
+   sauber mit "…" ab, statt über den Kartenrand hinauszulaufen — die JS-Funktion
+   setzt dafür ein hartes max-width bis zum Stift-Button. */
+.woll-karte-material {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.woll-karte-farbe {
+  margin: 0 0 4px;
+  font-size: 15px;
+  color: #C6B8DC;
+}
+
+.woll-karte-menge {
+  margin: 0;
+  font-size: 13px;
+  color: #C6B8DC;
+}
+
+.woll-karte-menge strong {
+  font-weight: 700;
+  color: #FAF6EF;
+}
+
+/* Stift-Button oben rechts auf der Karte, öffnet das vorausgefüllte Formular. */
+.stift-knopf {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 999px;
+  /* Beige "Hellste" statt "Hell" — auf Wunsch aufgehellt (30.07.2026). */
+  background: #FAF6EF;
+  color: #443761;
+  cursor: pointer;
+  transition: filter 160ms, transform 120ms;
+}
+
+.stift-knopf:hover {
+  filter: brightness(0.96);
+}
+
+.stift-knopf:active {
+  transform: scale(0.94);
+}
+
+.stift-knopf svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Die Karte selbst ist klickbar (öffnet das Detail-Overlay) — der Stift-Button
+   darin hat aber Vorrang und stoppt die Weitergabe des Klicks (siehe app.js). */
+.woll-karte {
+  cursor: pointer;
+}
+
+.woll-karte:focus-visible {
+  outline: 2px solid #5C4B7D;
+  outline-offset: 2px;
+}
+
+/* --- Kartenliste der Projektübersicht (Schritt D1) ---
+   Gleicher Stil wie die Wollschrank-Karten oben (siehe projektuebersicht.md
+   → Bekannter Stand), eigene Klassen statt geteilter Selektoren, weil beide
+   Kartentypen fachlich unabhängig voneinander sind. */
+
+.projekte-liste {
+  margin-top: 32px;
+  display: grid;
+  /* min(420px, 100%) statt fest 420px (Schritt E3), siehe .wollschrank-liste. */
+  grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr));
+  gap: 22px;
+}
+
+.projekt-karte {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  background: #5C4B7D;
+  border: 1px solid #443761;
+  border-radius: 20px;
+  color: #FAF6EF;
+}
+
+/* 12×12-Raster aus 8px-Feldern, automatisch aus dem Zeichenstand erzeugt
+   (siehe erzeugeVorschauSnapshot() in app.js) — anders als beim Wollschrank
+   kein Foto-Upload, deshalb auch kein background-image nötig. */
+.projekt-karte-vorschau {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(12, 8px);
+  grid-template-rows: repeat(12, 8px);
+  border: 2px solid #C6B8DC;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.projekt-karte-info {
+  min-width: 0;
+}
+
+/* Gleicher Grund wie bei .woll-karte-material: bei langen Projekttiteln sonst
+   Überlappung mit dem Stift-Button oben rechts — einzeilig halten und bei
+   Bedarf per JS verkleinern (siehe passeProjektKartenTitelAn() in app.js).
+   Reicht auch die kleinste Schriftgröße nicht, schneidet overflow/text-overflow
+   den Rest sauber mit "…" ab (hartes max-width kommt ebenfalls aus der
+   JS-Funktion). Der volle Titel bleibt trotzdem einsehbar — im Detail-Overlay
+   (.overlay-titel, eigene, andere Klasse) wird ganz normal umgebrochen. */
+.projekt-karte-titel {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.projekt-karte-groesse {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: #C6B8DC;
+}
+
+.projekt-karte-datum {
+  margin: 0;
+  font-size: 13px;
+  color: #C6B8DC;
+}
+
+/* Dieselben zwei Textklassen stehen auch im Detail-Overlay (Schritt D3) —
+   dort ist der Hintergrund hell statt dunkelviolett, deshalb hier die Farbe
+   an den restlichen Overlay-Text angleichen (siehe .wolle-detail-wert). */
+.overlay-karte .projekt-karte-groesse,
+.overlay-karte .projekt-karte-datum {
+  color: #6B5D4A;
+}
+
+/* Großes Vorschaubild im Detail-Overlay: dieselbe 12×12-Rasterlogik wie
+   .projekt-karte-vorschau, nur mit größeren Feldern (14px statt 8px) und als
+   <button>, weil ein Klick darauf das Projekt im Editor öffnet. */
+.projekt-detail-vorschau {
+  display: grid;
+  grid-template-columns: repeat(12, 14px);
+  grid-template-rows: repeat(12, 14px);
+  margin: 0 0 20px;
+  padding: 0;
+  background: none;
+  border: 2px solid #C6B8DC;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+/* --- Overlays: Detail-Ansicht einer Wolle + Lösch-Sicherheitsabfrage (B6) ---
+   Gemeinsames Erscheinungsbild laut speicherprinzip.md → Dialoge. */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(46, 37, 65, 0.42);
+}
+
+.overlay-karte {
+  width: 100%;
+  max-width: 440px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: 32px;
+  background: #FAF6EF;
+  border-radius: 20px;
+  box-shadow: 0 18px 44px rgba(46, 37, 65, 0.24);
+}
+
+.overlay-karte--breit {
+  max-width: 560px;
+}
+
+.overlay-titel {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #2E2541;
+  /* Normales Wortumbruch bricht nur zwischen Wörtern — ein einzelnes, extrem
+     langes "Wort" ohne Leerzeichen (z. B. ein durchgetippter Projekttitel wie
+     "kkkk…k") hätte sonst keine Umbruchstelle und würde die Karte in die
+     Breite statt in die Höhe treiben. overflow-wrap erlaubt als Notlösung
+     einen Umbruch mitten im Wort, aber nur wenn es wirklich nicht anders passt. */
+  overflow-wrap: break-word;
+}
+
+.overlay-text {
+  margin: 0 0 24px;
+  font-size: 17px;
+  color: #6B5D4A;
+}
+
+.overlay .knopf-reihe {
+  margin-top: 26px;
+}
+
+.wolle-detail-foto {
+  width: 120px;
+  height: 120px;
+  margin-bottom: 20px;
+  border-radius: 16px;
+  border: 1px solid #DCD3C2;
+  background-size: cover;
+  background-position: center;
+}
+
+.wolle-detail-liste {
+  margin: 20px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wolle-detail-zeile dt,
+.wolle-detail-zeile dd {
+  margin: 0;
+}
+
+.wolle-detail-wert {
+  font-size: 17px;
+  color: #2E2541;
+}
+
+/* --- Raster-Leinwand: Editor-Grundgerüst (Schritt C2) --- */
+
+.leinwand-editor-layout {
+  margin-top: 32px;
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  /* Layout A ist "fest" (siehe [[design-briefing]] → Editor-Layout): Raster
+     und Menü bleiben auf dem Desktop nebeneinander, ein Umbruch passiert nur
+     gezielt über die Handy/Tablet-Regel weiter unten, nicht organisch. */
+  flex-wrap: nowrap;
+}
+
+.leinwand-rahmen {
+  /* Festes Fenster: Breite/Höhe hängen nur vom Bildschirm ab, nie von
+     Rastergröße oder Zoomstufe — sonst würde das Menü daneben bei jeder
+     Zoomstufe woanders stehen und die Seite würde sich sichtbar verschieben.
+     flex:1 1 0 lässt den Rahmen die verbleibende Breite neben dem 268px
+     breiten Menü füllen; min-width:0 ist nötig, weil Flex-Items sich sonst
+     nie unter ihre Inhaltsbreite schrumpfen lassen. */
+  flex: 1 1 0;
+  min-width: 0;
+  border: 1px solid #DCD3C2;
+  border-radius: 14px;
+  /* "hidden" rundet die Ecken sauber ab; das eigentliche Scrollen passiert
+     eine Ebene tiefer in .leinwand-scroll (overflow:hidden + overflow:auto
+     gleichzeitig auf derselben Box geht nicht). */
+  overflow: hidden;
+}
+
+.leinwand-scroll {
+  /* Feste Höhe statt max-height: das Fenster soll nicht kleiner werden,
+     wenn das Raster kleiner ist als 70vh — sonst wandert das Menü/der Rest
+     der Seite trotzdem noch mit. Ist das Raster größer, sorgt overflow:auto
+     in beide Richtungen fürs Scrollen (siehe Werkzeug "Verschieben"). */
+  height: 70vh;
+  overflow: auto;
+  /* Beige "Hellste" (siehe [[farbpalette]]) statt Weiß: Ist das Raster
+     kleiner als das feste Fenster (kleine Rastergröße oder rausgezoomt),
+     bleibt die leere Fläche drumherum sichtbar beige statt weiß — die
+     eigentliche Leinwand bleibt über die eigene Grenzlinie unten weiß. */
+  background: #FAF6EF;
+}
+
+.leinwand-gitter-wrapper {
+  display: grid;
+  /* Feste Spalten-/Zeilenbreiten (30px Leiste + Rastergröße) setzt app.js
+     passend zur gewählten Breite/Länge. */
+  width: max-content;
+  /* Grenzlinie zwischen der beigen Fensterfläche und der eigentlichen
+     Leinwand. "outline" statt "border", weil ein Border hier die Innenkante
+     um 1px verschieben würde — die direkten Kind-Elemente (Ecke/Spalten/
+     Zeilen-Leisten) sind position:sticky und müssten sonst exakt an der
+     Fensterkante von .leinwand-scroll ausgerichtet bleiben. */
+  outline: 1px solid #DCD3C2;
+}
+
+.leinwand-scroll canvas {
+  display: block;
+}
+
+/* --- Vorlagenbild (Schritt C8) ---
+   Der Stapel übernimmt automatisch die Größe des Canvas darin (das einzige
+   Kind im normalen Fluss — das Bild ist absolut positioniert und zählt bei
+   der Größenberechnung des Stapels nicht mit). */
+.leinwand-raster-stapel {
+  position: relative;
+}
+
+/* Ohne "position" gilt das Canvas als "static" — und positionierte Elemente
+   (wie das absolut positionierte Vorlagenbild direkt darunter im Markup)
+   werden in CSS IMMER über statischen Elementen gestapelt, egal in welcher
+   Reihenfolge sie im HTML stehen. Deshalb muss auch das Canvas positioniert
+   werden, damit die HTML-Reihenfolge (Bild zuerst, Canvas danach) wirklich
+   über die Stapelreihenfolge entscheidet. */
+.leinwand-raster-stapel canvas {
+  position: relative;
+}
+
+.leinwand-vorlage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* füllt den Stapel exakt aus, unabhängig vom eigenen Seitenverhältnis */
+  object-fit: fill;
+  opacity: 0.75;
+  /* Klicks/Ziehen sollen weiterhin nur das Canvas darüber treffen, nicht das Bild */
+  pointer-events: none;
+}
+
+/* Eckfeld, Spalten- und Zeilenleiste bleiben dank position:sticky an ihrem
+   Platz, während das Raster darunter/daneben scrollt. */
+.leinwand-ecke {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  background: #EDE4D3;
+}
+
+.leinwand-spalten {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #EDE4D3;
+}
+
+.leinwand-zeilen {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #EDE4D3;
+}
+
+/* Stift-Werkzeug (Schritt C3): Fadenkreuz statt Textcursor als Hinweis, dass
+   hier gemalt werden kann. touch-action:none verhindert, dass der Finger auf
+   dem Handy die Seite statt zu malen einfach wegscrollt. */
+.leinwand-raster {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* --- Funktionsmenü der Leinwand (ab Schritt C4) ---
+   268px, Fläche/Trennlinie laut Design-Vorgabe für Layout A. Das endgültige
+   Editor-Layout (inkl. Handy-Sheet) ist erst Feinschliff in Schritt C11. */
+.leinwand-menue {
+  flex: 1 1 268px;
+  max-width: 268px;
+  padding: 20px;
+  background: #FAF6EF;
+  border-left: 1px solid #DCD3C2;
+  border-radius: 14px;
+}
+
+.leinwand-menue-titel {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #6B5D4A;
+}
+
+.leinwand-menue-abschnitt {
+  margin-bottom: 24px;
+}
+
+.leinwand-menue-abschnitt:last-child {
+  margin-bottom: 0;
+}
+
+/* --- Werkzeugwahl (Schritt C5) --- */
+
+.werkzeug-reihe {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.werkzeug-knopf {
+  /* 44px Touch-Ziel (siehe [[design-briefing]] → Form & Bewegung) — war in C5
+     versehentlich auf 40px gesetzt, hier im Layout-Feinschliff korrigiert. */
+  min-height: 44px;
+  padding: 0 12px;
+  background: #FAF6EF;
+  border: 1px solid #DCD3C2;
+  border-radius: 10px;
+  color: #6B5D4A;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 160ms, color 160ms, border-color 160ms;
+}
+
+.werkzeug-knopf:hover {
+  background: #EDE4D3;
+}
+
+.werkzeug-knopf--aktiv {
+  background: #5C4B7D;
+  border-color: #443761;
+  color: #FAF6EF;
+}
+
+/* Werkzeug "Verschieben": Greifhand statt Fadenkreuz, solange es aktiv ist. */
+.leinwand-raster.leinwand-raster--verschieben {
+  cursor: grab;
+}
+
+.leinwand-raster.leinwand-raster--verschieben:active {
+  cursor: grabbing;
+}
+
+/* --- Zoom-Regler (Schritt C6) ---
+   accent-color reicht, um den nativen Schieberegler ohne eigenes Nachbauen
+   in die Markenfarbe zu tauchen. */
+.zoom-regler {
+  width: 100%;
+  accent-color: #5C4B7D;
+}
+
+.zoom-anzeige {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #6B5D4A;
+}
+
+/* --- Farbpalette (Schritt C4): 6 Gruppen à 7 Farben, kein freies Farbrad --- */
+
+.farbpalette-zeile {
+  margin-bottom: 14px;
+}
+
+.farbpalette-zeile:last-child {
+  margin-bottom: 0;
+}
+
+.farbpalette-gruppenname {
+  margin: 0 0 6px;
+  font-size: 11px;
+  color: #A79985;
+}
+
+.farbpalette-felder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.farbfeld {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 5px;
+  /* zarter Rand, damit z. B. Weiß sich noch vom Hintergrund abhebt */
+  border: 1px solid rgba(46, 37, 65, 0.12);
+  cursor: pointer;
+}
+
+.farbfeld--aktiv {
+  border: 2px solid #2E2541;
+}
+
+/* Auf sehr dunklen Farben (siehe ermittleHelligkeit() in app.js) geht der
+   dunkle Rand optisch unter — dort wird er stattdessen hell. */
+.farbfeld--dunkler-untergrund.farbfeld--aktiv {
+  border-color: #FAF6EF;
+}
+
+/* Kompakte Farbleiste (Feinschliff nach C11): ersetzt in der Handyansicht
+   die vorherige waagerecht scrollbare volle Palette. Auf dem Desktop nicht
+   sichtbar, siehe @media weiter unten für die Handy-Regel. */
+.farbpalette-kompakt {
+  display: none;
+  gap: 4px;
+}
+
+/* Farbfeld, das statt einer einzelnen Farbe die vollständige Palette im
+   Fenster (farbpalette-overlay) öffnet — der Farbverlauf über mehrere
+   Töne macht auf den ersten Blick klar, dass hier mehr Farben warten. */
+.farbfeld-mehrfarbig {
+  background: conic-gradient(from 180deg, #C1392B, #F7C600, #4E8B5C, #3A6EA5, #6B4C8A, #C1392B);
+}
+
+/* --- Speicher-voll-Hinweis (Schritt B7) ---
+   Warnung-Farben laut farbpalette.md → Statusfarben (nicht die kräftigere
+   Warnung/Löschen-Rolle — hier geht nichts verloren, nur ein Foto fehlt). */
+.speicher-hinweis {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  max-width: min(90%, 480px);
+  padding: 14px 20px;
+  background: #F5EAD3;
+  color: #8A6420;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(46, 37, 65, 0.18);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+/* --- Backup-Fehler-Hinweis (Schritt D5) ---
+   Gleicher Aufbau wie .speicher-hinweis, aber "Fehler"- statt "Warnung"-Rolle
+   (siehe farbpalette.md → Statusfarben): hier wird die ganze Datei abgelehnt,
+   nicht nur ein Teil davon übersprungen. */
+.backup-fehler-hinweis {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  max-width: min(90%, 480px);
+  padding: 14px 20px;
+  background: #F5E2E0;
+  color: #8A382F;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(46, 37, 65, 0.18);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+/* --- Leerer Zustand (Schritt B2) --- */
+
+.leerer-zustand {
+  margin-top: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.leer-bild {
+  width: 240px;
+  max-width: 70%;
+  height: auto;
+}
+
+.leer-text {
+  margin: 24px 0 0;
+  max-width: 46ch;
+  font-size: 19px;
+  color: #6B5D4A;
+}
+
+/* Button unter dem leeren Zustand (bisher nur bei der Projektübersicht,
+   Schritt D2 — der Wollschrank verlinkt stattdessen über das Plus oben). */
+.leerer-zustand .knopf {
+  margin-top: 24px;
+}
+
+.platzhalter-hinweis {
+  margin: 20px 0 0;
+  font-size: 19px;
+  color: #6B5D4A;
+}
+
+/* Provisorische Liste (Schritt C9) — das richtige Kartenlayout kommt in D1. */
+.projekte-einfache-liste {
+  margin: 24px 0 0;
+  padding-left: 20px;
+  color: #6B5D4A;
+  font-size: 17px;
+}
+
+.projekte-einfache-liste li {
+  margin-bottom: 8px;
+}
+
+.seitenfuss {
+  padding: 16px 48px;
+  /* Flächig statt der durchscheinenden Häkchen-Textur des body dahinter
+     (30.07.2026 auf Wunsch, analog zur Kopfzeile). */
+  background-color: #F4EDE1;
+  border-top: 1px solid #DCD3C2;
+  color: #6B5D4A;
+  font-size: 15px;
+}
+
+/* --- Schmale Bildschirme ---
+   Diese Regeln stehen absichtlich am Ende der Datei: Bei gleich starken Regeln
+   gewinnt in CSS die letzte, sonst würden die Angaben von oben sie überstimmen.
+   Der Feinschliff für Wollschrank/Formulare kam schon vorher dazu (B/C);
+   das Editor-Layout selbst ist Schritt C11 hier unten. */
+
+/* Drei Kacheln passen nicht mehr nebeneinander — sie stehen dann untereinander. */
+@media (max-width: 860px) {
+  .kacheln {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Burger-Menü statt Pillen-Reihe (Handy-Feinschliff): die Pillen waren als
+   Reihe auf dem Handy unhandlich, deshalb klappt das Menü jetzt als Fläche
+   von links ein, ausgelöst über den Burger-Knopf. */
+@media (max-width: 860px) {
+  .burger-knopf {
+    display: flex;
+  }
+
+  .menue {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 60;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    width: min(260px, 80vw);
+    height: 100vh;
+    padding: 88px 20px 20px;
+    background: #FAF6EF;
+    /* Liegt außerhalb des Bildschirms, bis .menue--offen dazukommt. */
+    transform: translateX(-100%);
+    transition: transform 200ms;
+  }
+
+  .menue--offen {
+    transform: translateX(0);
+  }
+
+  .menue .pille {
+    width: 100%;
+    text-align: left;
+  }
+}
+
+/* Weniger Rand, damit der Inhalt auf dem Handy nicht eingequetscht wird,
+   und Formularfelder untereinander statt zu zweit nebeneinander. */
+@media (max-width: 560px) {
+  .kopfzeile-inhalt,
+  .inhalt,
+  .seitenfuss {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .feld-raster {
+    grid-template-columns: 1fr;
+  }
+
+  .formular {
+    padding: 20px;
+  }
+}
+
+/* --- Editor-Layout auf Handy/Tablet (Schritt C11) ---
+   "Raster oben, Werkzeugleiste unten" laut [[raster-leinwand]] → Layout-
+   Varianten: Statt der festen Nebeneinander-Anordnung (Layout A) stapelt
+   sich der Editor, und die Farbpalette wird zu einer einzigen waagerecht
+   scrollbaren Reihe statt sechs benannter Gruppen untereinander. */
+@media (max-width: 860px) {
+  .leinwand-editor-layout {
+    flex-direction: column;
+  }
+
+  .leinwand-menue {
+    max-width: none;
+    width: 100%;
+  }
+
+  /* Im gestapelten Layout gibt es kein Menü mehr daneben, gegen das der
+     Rahmen seine Breite behaupten müsste — trotzdem explizit auf 100%
+     setzen, weil align-items:flex-start im Column-Modus die Breite sonst
+     wieder auf den Inhalt schrumpfen lässt statt sie zu strecken. */
+  .leinwand-rahmen {
+    flex: none;
+    width: 100%;
+  }
+
+  /* Vier Werkzeuge in einer Reihe statt 2×2 — spart Höhe im gestapelten Layout. */
+  .werkzeug-reihe {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  /* Die volle Palette (Menü-Instanz) weicht der kompakten Leiste unten —
+     per ID statt Klasse ausgeblendet, damit die zweite Instanz derselben
+     "farbpalette"-Klasse im Fenster (farbpalette-popup) unberührt bleibt
+     und dort weiterhin gruppiert/vollständig angezeigt wird. */
+  #farbpalette {
+    display: none;
+  }
+
+  .farbpalette-kompakt {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+}
