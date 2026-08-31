@@ -3,7 +3,7 @@
 /* ⬇️ VERSIONSNUMMER — wird bei JEDER Änderung hochgezählt (v0.12 → v0.13 → …).
  *    Damit erkennst du nach dem Neuladen (Strg+F5) sofort, ob du wirklich
  *    den neuen Stand vor dir hast oder noch einen alten aus dem Cache. */
-const VERSION = 'v0.67';
+const VERSION = 'v0.68';
 
 document.getElementById('version').textContent = VERSION;
 
@@ -221,7 +221,14 @@ function passeWollKartenTitelAn(karte) {
 function zeichneWollListe(wollen) {
   wollschrankListe.innerHTML = '';
   wollen.forEach(function (wolle) {
-    wollschrankListe.appendChild(erzeugeWollKarte(wolle));
+    // Analog zu code-review-2026-07-30.md → Tier 1, Punkt 2 (dort bereits für
+    // die Projektübersicht umgesetzt): ein einzelner kaputter/unerwarteter
+    // Eintrag darf nicht den Aufbau der gesamten Wollschrank-Liste abbrechen.
+    try {
+      wollschrankListe.appendChild(erzeugeWollKarte(wolle));
+    } catch (fehler) {
+      console.warn('Woll-Karte konnte nicht erzeugt werden, wird übersprungen:', wolle && wolle.id, fehler);
+    }
   });
   wollschrankListe.querySelectorAll('.woll-karte').forEach(passeWollKartenTitelAn);
 }
@@ -783,7 +790,12 @@ function sortiereWollListe(wollen) {
       const diff = (a[wollfeld] - b[wollfeld]) * zusatzVorzeichen;
       if (diff !== 0) return diff;
     }
-    return a.updatedAt.localeCompare(b.updatedAt) * datumVorzeichen;
+    // Wolle-Einträge von vor G1 (31.07.2026) haben noch kein updatedAt — ohne
+    // den Rückfall auf '' würde .localeCompare() auf undefined mit einem
+    // TypeError abbrechen und dabei die komplette Kartenliste mitreißen
+    // (entdeckt 22.08.2026: genau das passierte auf einem Tablet mit älteren,
+    // vor G1 angelegten Testeinträgen).
+    return (a.updatedAt || '').localeCompare(b.updatedAt || '') * datumVorzeichen;
   });
 }
 
